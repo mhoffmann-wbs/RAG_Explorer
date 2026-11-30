@@ -2,6 +2,10 @@
 
 Goal: an interactive, fully simulated RAG pipeline for teaching (self-study + live presenting). See `CLAUDE.md` for the decisions and architecture rules.
 
+## Status
+
+M1–M6 are implemented (see git log). Open ideas: hybrid/BM25 search, metadata filters/guardrails, more preset questions, a guided tour that chains the presets.
+
 ## Milestones
 
 ### M1 — Scaffold

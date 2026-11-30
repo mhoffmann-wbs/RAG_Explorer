@@ -58,7 +58,8 @@ export function EmbeddingView({ trace, config }: ViewProps) {
 
   const queries: MapQuery[] = [
     ...(emb?.variants ?? []).map((v) => ({ id: 'v-' + v.source, label: VARIANT_LABELS[v.source], point: v.point, color: VARIANT_COLORS[v.source] })),
-    { id: 'typed', label: 'your text', point: project(vec, 'typed' + text), color: 'var(--accent)' },
+    // Skip the typed star when it is just one of the run's variants (it would sit on top of it).
+    ...(emb?.variants.some((v) => v.text === text) ? [] : [{ id: 'typed', label: 'your text', point: project(vec, 'typed' + text), color: 'var(--accent)' }]),
     ...(other.trim() ? [{ id: 'other', label: 'text B', point: project(vec2, 'other' + other), color: 'var(--ok)' }] : []),
   ]
   const simWords = other.trim() ? (sim > 0.8 ? 'very similar meaning' : sim > 0.4 ? 'partly related' : sim > 0 ? 'barely related' : 'unrelated (or no known words)') : ''

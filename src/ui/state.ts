@@ -70,10 +70,15 @@ function reducer(state: AppState, action: Action): AppState {
   }
 }
 
-/** Re-run the last question against the history as it was *before* that question was asked. */
-function rerun(state: AppState): Pick<AppState, 'trace' | 'traceB'> {
+/**
+ * Re-run the last question against the history as it was *before* that question was asked,
+ * and replace the last assistant message with the new answer.
+ */
+function rerun(state: AppState): Pick<AppState, 'trace' | 'traceB' | 'history'> {
   const q = state.trace!.question
-  return run(state, q, state.history.slice(0, -2))
+  const before = state.history.slice(0, -2)
+  const result = run(state, q, before)
+  return { ...result, history: [...before, { role: 'user', text: q }, { role: 'assistant', text: result.trace.answer.text }] }
 }
 
 export function useAppState() {
