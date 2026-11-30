@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { CORPUS } from '../../sim/corpus'
 import type { PipelineConfig, ToggleableId, Trace } from '../../sim/types'
 import type { NodeId } from '../state'
-import { buildLayout, NODE_H, NODE_W, VIEW, type CanvasEdge, type CanvasNode } from './layout'
+import { buildLayout, INDEX_SEP_Y, NODE_H, NODE_W, VIEW_W, type CanvasAdder, type CanvasEdge, type CanvasNode } from './layout'
 import './canvas.css'
 import { chunkCountFor, nodeSummary } from './summary'
 
@@ -19,11 +19,11 @@ interface Props {
 
 export function PipelineCanvas({ config, trace, step, selected, onSelect, onToggle, compact }: Props) {
   const chunkCount = chunkCountFor(trace, config.chunking)
-  const { nodes, edges, indexUnused } = useMemo(() => buildLayout(config.enabled), [config.enabled])
+  const { nodes, edges, adders, showIndex, height } = useMemo(() => buildLayout(config.enabled), [config.enabled])
   const ran = trace !== null
 
   return (
-    <svg className={'pipeline' + (compact ? ' compact' : '')} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label="RAG pipeline flow chart">
+    <svg className={'pipeline' + (compact ? ' compact' : '')} viewBox={`0 0 ${VIEW_W} ${height}`} role="img" aria-label="RAG pipeline flow chart">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" className="arrowhead" />
@@ -31,15 +31,19 @@ export function PipelineCanvas({ config, trace, step, selected, onSelect, onTogg
       </defs>
 
       <text x={20} y={22} className="lane-label">
-        ① Indexing — happens once, before any question{indexUnused ? ' (not used: the retriever is off)' : ''}
+        Querying — happens for every message
       </text>
-      <text x={20} y={150} className="lane-label">
-        ② Querying — happens for every message
-      </text>
-      <line x1={20} x2={VIEW.w - 20} y1={132} y2={132} className="lane-sep" />
+      {showIndex && (
+        <>
+          <line x1={20} x2={VIEW_W - 20} y1={INDEX_SEP_Y} y2={INDEX_SEP_Y} className="lane-sep" />
+          <text x={20} y={INDEX_SEP_Y + 22} className="lane-label">
+            Indexing — happens once, before any question
+          </text>
+        </>
+      )}
 
       {edges.map((e) => {
-        const state = e.step < 0 ? (indexUnused ? 'off' : 'done') : !ran ? 'idle' : e.step < step ? 'done' : e.step === step ? 'active' : 'idle'
+        const state = e.step < 0 ? 'done' : !ran ? 'idle' : e.step < step ? 'done' : e.step === step ? 'active' : 'idle'
         return (
           <g key={e.from + e.to} className={`edge ${state}${e.dashed ? ' dashed' : ''}`}>
             <path d={e.path} markerEnd="url(#arrow)" />
@@ -54,7 +58,6 @@ export function PipelineCanvas({ config, trace, step, selected, onSelect, onTogg
           <Node
             key={n.key}
             node={n}
-            dim={n.lane === 'index' && indexUnused}
             selected={selected === n.select}
             summary={!ran || lit ? (n.key === 'docs' ? `${CORPUS.length} documents` : nodeSummary(n.key, trace, chunkCount)) : null}
             lit={ran && lit}
@@ -63,7 +66,39 @@ export function PipelineCanvas({ config, trace, step, selected, onSelect, onTogg
           />
         )
       })}
+
+      {adders.map((a) => (
+        <Adder key={a.toggle} adder={a} onAdd={() => onToggle(a.toggle)} />
+      ))}
     </svg>
+  )
+}
+
+/** A small "+" on a connection; hovering names the component, clicking switches it on. */
+function Adder({ adder, onAdd }: { adder: CanvasAdder; onAdd: () => void }) {
+  const text = `Add ${adder.label}`
+  const w = text.length * 7 + 18
+  return (
+    <>
+      {adder.ghost && <path className="adder-ghost" d={adder.ghost} />}
+      <g
+        className="adder"
+        transform={`translate(${adder.x},${adder.y})`}
+        onClick={onAdd}
+        role="button"
+        tabIndex={0}
+        aria-label={text}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onAdd()}
+      >
+        <circle className="adder-hit" r={14} />
+        <circle className="adder-dot" r={7.5} />
+        <path d="M-3.5,0 L3.5,0 M0,-3.5 L0,3.5" />
+        <g className="adder-tip" transform="translate(0,-26)">
+          <rect x={-w / 2} y={-12} width={w} height={24} rx={12} />
+          <text y={4.5}>{text}</text>
+        </g>
+      </g>
+    </>
   )
 }
 
@@ -87,7 +122,6 @@ function Packet({ path }: { path: string }) {
 
 interface NodeProps {
   node: CanvasNode
-  dim: boolean
   selected: boolean
   lit: boolean
   summary: string | null
@@ -95,9 +129,9 @@ interface NodeProps {
   onToggle?: () => void
 }
 
-function Node({ node, dim, selected, lit, summary, onSelect, onToggle }: NodeProps) {
+function Node({ node, selected, lit, summary, onSelect, onToggle }: NodeProps) {
   const { x, y } = node
-  const cls = ['node', `cat-${node.category}`, dim && 'dim', selected && 'selected', lit && 'lit'].filter(Boolean).join(' ')
+  const cls = ['node', `cat-${node.category}`, selected && 'selected', lit && 'lit'].filter(Boolean).join(' ')
   return (
     <g
       className={cls}
@@ -124,19 +158,18 @@ function Node({ node, dim, selected, lit, summary, onSelect, onToggle }: NodePro
       )}
       {onToggle && (
         <g
-          className="toggle on"
-          transform={`translate(${NODE_W / 2 - 6},${-NODE_H / 2 + 2})`}
+          className="remove"
+          transform={`translate(${NODE_W / 2 - 2},${-NODE_H / 2 + 2})`}
           onClick={(e) => {
             e.stopPropagation()
             onToggle()
           }}
-          role="switch"
-          aria-checked
-          aria-label={`Turn ${node.label} off`}
+          role="button"
+          aria-label={`Remove ${node.label}`}
         >
-          <title>Turn off</title>
-          <circle r={11} />
-          <path d="M0,-5.5 L0,-0.5 M-3.6,-3.4 A5,5 0 1,0 3.6,-3.4" />
+          <title>Remove {node.label}</title>
+          <circle r={8} />
+          <path d="M-3,-3 L3,3 M3,-3 L-3,3" />
         </g>
       )}
     </g>
@@ -144,7 +177,7 @@ function Node({ node, dim, selected, lit, summary, onSelect, onToggle }: NodePro
 }
 
 /** Nodes with a vertical edge leaving/entering below get their readout shifted aside. */
-const SUMMARY_DX: Record<string, number> = { index: 46, memory: 46, prompt: 44 }
+const SUMMARY_DX: Record<string, number> = { retriever: 46, memory: 46 }
 
 function Shape({ shape }: { shape: CanvasNode['shape'] }) {
   const w = NODE_W

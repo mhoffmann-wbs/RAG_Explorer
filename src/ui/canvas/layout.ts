@@ -19,12 +19,16 @@ export interface CanvasNode {
   step?: number
 }
 
-export const VIEW = { w: 1280, h: 400 }
+export const VIEW_W = 1280
 export const NODE_W = 112
 export const NODE_H = 54
-const IY = 70
-const QY = 290
-const MEMORY_Y = 175
+const MEMORY_Y = 70
+const QY = 185
+/** Separator and label of the indexing lane, which sits below the query lane. */
+export const INDEX_SEP_Y = 262
+const IY = 342
+const HEIGHT_QUERY = 252
+const HEIGHT_FULL = 402
 const LANE_X0 = 90
 const LANE_X1 = 1212
 
@@ -56,13 +60,25 @@ export interface CanvasEdge {
   dashed?: boolean
 }
 
+/** A "+" on a connection where a switched-off component would slot in. */
+export interface CanvasAdder {
+  toggle: ToggleableId
+  label: string
+  x: number
+  y: number
+  /** Faint stand-in connection for adders that sit off the lane (memory). */
+  ghost?: string
+}
+
 export interface Layout {
   nodes: CanvasNode[]
   edges: CanvasEdge[]
+  adders: CanvasAdder[]
   /** Playback steps that have something to show, in order. */
   steps: number[]
-  /** Retrieval is off, so the indexing lane is unused. */
-  indexUnused: boolean
+  /** The indexing lane is drawn (it is only needed when the retriever is on). */
+  showIndex: boolean
+  height: number
 }
 
 export const LAST_STEP = 8
@@ -71,7 +87,7 @@ const RETRIEVAL_ONLY = new Set(['rewrite', 'hyde', 'embed-query', 'retriever', '
 
 export function isVisible(key: string, enabled: PipelineConfig['enabled']): boolean {
   const node = NODES.find((n) => n.key === key)!
-  if (RETRIEVAL_ONLY.has(key) && !enabled.retriever) return false
+  if ((RETRIEVAL_ONLY.has(key) || node.lane === 'index') && !enabled.retriever) return false
   return !node.toggle || enabled[node.toggle]
 }
 
@@ -80,14 +96,14 @@ const straight = (a: CanvasNode, b: CanvasNode) => `M${a.x + halfW(a)},${a.y} L$
 
 /** Place only the enabled components: the query lane is spread evenly, edges skip hidden nodes. */
 export function buildLayout(enabled: PipelineConfig['enabled']): Layout {
-  const index = NODES.filter((n) => n.lane === 'index')
+  const index = NODES.filter((n) => n.lane === 'index' && isVisible(n.key, enabled)).map((n) => ({ ...n, y: IY }))
   const lane = NODES.filter((n) => n.lane === 'query' && n.key !== 'memory' && isVisible(n.key, enabled))
   const gap = (LANE_X1 - LANE_X0) / (lane.length - 1)
-  const placed = lane.map((n, i) => ({ ...n, x: LANE_X0 + i * gap }))
+  const placed = lane.map((n, i) => ({ ...n, x: LANE_X0 + i * gap, y: QY }))
   const at = (key: string) => placed.find((n) => n.key === key)
   const prompt = at('prompt')!
   const nodes: CanvasNode[] = [...index, ...placed]
-  const memory = enabled.memory ? { ...NODES.find((n) => n.key === 'memory')!, x: prompt.x } : null
+  const memory = enabled.memory ? { ...NODES.find((n) => n.key === 'memory')!, x: prompt.x, y: MEMORY_Y } : null
   if (memory) nodes.push(memory)
 
   const edges: CanvasEdge[] = []
@@ -100,25 +116,26 @@ export function buildLayout(enabled: PipelineConfig['enabled']): Layout {
 
   const retriever = at('retriever')
   if (retriever) {
-    // Index → retriever: straight down if aligned, otherwise an elbow through the gap between the lanes.
+    // Index → retriever: straight up if aligned, otherwise an elbow just inside the indexing lane.
     const ix = index[index.length - 1].x
-    const top = IY + 32
-    const bottom = QY - NODE_H / 2
-    const midY = 228
+    const top = IY - NODE_H / 2
+    const bottom = QY + NODE_H / 2
+    const midY = INDEX_SEP_Y + 24
     const path =
       Math.abs(retriever.x - ix) < 4
         ? `M${ix},${top} L${retriever.x},${bottom}`
         : `M${ix},${top} L${ix},${midY} L${retriever.x},${midY} L${retriever.x},${bottom}`
     edges.push({ from: 'index', to: 'retriever', step: retriever.step!, path })
 
-    // The original message also goes straight into the prompt, below the lane.
+    // The original message also goes straight into the prompt, above the lane (left of the memory arrow).
     const m = at('message')!
-    const y = QY + 80
+    const px = prompt.x - 30
+    const y = QY - 58
     edges.push({
       from: 'message',
       to: 'prompt',
       step: prompt.step!,
-      path: `M${m.x},${QY + NODE_H / 2} L${m.x},${y - 18} Q${m.x},${y} ${m.x + 18},${y} L${prompt.x - 18},${y} Q${prompt.x},${y} ${prompt.x},${y - 18} L${prompt.x},${QY + NODE_H / 2}`,
+      path: `M${m.x},${QY - NODE_H / 2} L${m.x},${y + 18} Q${m.x},${y} ${m.x + 18},${y} L${px - 18},${y} Q${px},${y} ${px},${y + 18} L${px},${QY - NODE_H / 2}`,
     })
   }
 
@@ -143,6 +160,28 @@ export function buildLayout(enabled: PipelineConfig['enabled']): Layout {
     }
   }
 
+  const adders: CanvasAdder[] = []
+  // Each missing lane component goes on the edge between its nearest visible neighbours; several on one edge sit side by side.
+  const laneAll = NODES.filter((n) => n.lane === 'query' && n.key !== 'memory')
+  const slots = new Map<string, CanvasNode[]>()
+  laneAll.forEach((n, i) => {
+    if (!n.toggle || isVisible(n.key, enabled)) return
+    if (RETRIEVAL_ONLY.has(n.key) && n.key !== 'retriever' && !enabled.retriever) return
+    const prev = laneAll.slice(0, i).reverse().find((m) => isVisible(m.key, enabled))!
+    const next = laneAll.slice(i + 1).find((m) => isVisible(m.key, enabled))!
+    const slot = prev.key + '>' + next.key
+    slots.set(slot, [...(slots.get(slot) ?? []), n])
+  })
+  for (const [slot, missing] of slots) {
+    const [a, b] = slot.split('>').map((k) => at(k)!)
+    const mid = (a.x + halfW(a) + b.x - halfW(b)) / 2
+    missing.forEach((n, i) => adders.push({ toggle: n.toggle!, label: n.label, x: mid + (i - (missing.length - 1) / 2) * 30, y: QY }))
+  }
+  if (!memory) {
+    adders.push({ toggle: 'memory', label: 'Memory', x: prompt.x, y: MEMORY_Y, ghost: `M${prompt.x},${MEMORY_Y + 12} L${prompt.x},${QY - NODE_H / 2}` })
+  }
+
   const steps = [...new Set(edges.filter((e) => e.step >= 0).map((e) => e.step))].sort((a, b) => a - b)
-  return { nodes, edges, steps, indexUnused: !enabled.retriever }
+  const showIndex = index.length > 0
+  return { nodes, edges, adders, steps, showIndex, height: showIndex ? HEIGHT_FULL : HEIGHT_QUERY }
 }

@@ -30,10 +30,6 @@
   stroke: var(--text-3);
   opacity: 0.55;
 }
-.edge.off path {
-  stroke-dasharray: 3 6;
-  opacity: 0.4;
-}
 .node {
   animation: node-in 0.3s ease;
 }
@@ -92,12 +88,7 @@
   stroke-width: 3.5;
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent));
 }
-.node.dim .shape {
-  fill: var(--surface);
-  stroke-dasharray: 5 4;
-  opacity: 0.6;
-}
-.node.dim .node-label {
+.node-label {
   opacity: 0.5;
 }
 
@@ -126,27 +117,80 @@
   pointer-events: none;
 }
 
-/* On/off switch badge */
-.toggle circle {
+/* Remove badge on optional nodes */
+.remove circle {
   fill: var(--surface);
   stroke: var(--text-3);
   stroke-width: 1.5;
+  transition: fill 0.15s, stroke 0.15s;
 }
-.toggle path {
-  fill: none;
-  stroke: var(--text-3);
+.remove path {
+  stroke: var(--text-2);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-.toggle.on circle {
-  fill: var(--ok);
-  stroke: var(--ok);
+.remove:hover circle {
+  fill: var(--bad);
+  stroke: var(--bad);
 }
-.toggle.on path {
+.remove:hover path {
   stroke: #fff;
 }
-.toggle:hover circle {
-  stroke-width: 2.5;
+
+/* "+" on a connection where an optional component can be added */
+.adder {
+  cursor: pointer;
+  outline: none;
+}
+.adder-hit {
+  fill: transparent;
+}
+.adder-dot {
+  fill: var(--surface);
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  transition: fill 0.15s, stroke 0.15s;
+}
+.adder > path {
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.adder:hover .adder-dot,
+.adder:focus-visible .adder-dot {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-dasharray: none;
+}
+.adder:hover > path,
+.adder:focus-visible > path {
+  stroke: #fff;
+}
+.adder-tip {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.adder:hover .adder-tip,
+.adder:focus-visible .adder-tip {
+  opacity: 1;
+}
+.adder-tip rect {
+  fill: var(--text);
+}
+.adder-tip text {
+  text-anchor: middle;
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--surface);
+}
+.adder-ghost {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+  opacity: 0.6;
 }
 
 .pipeline.compact .lane-label {
