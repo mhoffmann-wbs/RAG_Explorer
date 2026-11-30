@@ -68,6 +68,16 @@
   padding: 8px 12px;
   flex: none;
 }
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 4px 0;
+}
+.canvas-toolbar .section-title {
+  margin: 0;
+}
 .canvas-card .skip {
   position: absolute;
   right: 12px;

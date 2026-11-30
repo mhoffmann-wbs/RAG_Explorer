@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PipelineCanvas } from './ui/canvas/PipelineCanvas'
 import { ChatPanel } from './ui/chat/ChatPanel'
 import { Inspector } from './ui/inspector/Inspector'
 import { ComparePanel } from './ui/compare/ComparePanel'
-import { LAST_STEP } from './ui/canvas/layout'
+import { ComponentToggles } from './ui/canvas/ComponentToggles'
+import { buildLayout } from './ui/canvas/layout'
 import { stepCaption } from './ui/presenter/captions'
 import { PresenterBar } from './ui/presenter/PresenterBar'
 import { useAppState } from './ui/state'
@@ -21,12 +22,14 @@ const LEGEND = [
 export default function App() {
   const { state, select, ask, clearChat, setConfig, setCompare, toggle } = useAppState()
   const [presenting, setPresenting] = useState(false)
-  const playback = usePlayback(state.trace, presenting)
+  const { steps } = useMemo(() => buildLayout(state.config.enabled), [state.config.enabled])
+  const playback = usePlayback(state.trace, presenting, steps)
+  const lastStep = steps[steps.length - 1]
   const theme = useTheme()
   const { next, prev } = playback
 
   // Presenter mode: the inspector follows the step being narrated; arrow keys step through.
-  const focus = presenting && state.trace ? stepCaption(Math.min(playback.step, LAST_STEP), state.trace).focus : null
+  const focus = presenting && state.trace ? stepCaption(playback.done ? lastStep : playback.step, state.trace).focus : null
   useEffect(() => {
     if (focus) select(focus)
   }, [focus, select])
@@ -75,6 +78,10 @@ export default function App() {
       </header>
 
       <section className="card canvas-card">
+        <div className="canvas-toolbar">
+          <span className="section-title">Components</span>
+          <ComponentToggles enabled={state.config.enabled} onToggle={(id) => toggle(id)} />
+        </div>
         <PipelineCanvas
           config={state.config}
           trace={state.trace}
@@ -83,7 +90,19 @@ export default function App() {
           onSelect={select}
           onToggle={(id) => toggle(id)}
         />
-        {presenting && <PresenterBar trace={state.trace} step={playback.step} next={playback.next} prev={playback.prev} replay={playback.replay} />}
+        {presenting && (
+          <PresenterBar
+            trace={state.trace}
+            step={playback.step}
+            position={playback.position}
+            count={playback.count}
+            lastStep={lastStep}
+            isFirst={playback.isFirst}
+            next={playback.next}
+            prev={playback.prev}
+            replay={playback.replay}
+          />
+        )}
         {!presenting && state.trace && !playback.done && (
           <button className="btn skip" onClick={playback.skip}>
             Skip animation

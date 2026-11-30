@@ -1,34 +1,41 @@
 import { useEffect, useState } from 'react'
-import { LAST_STEP } from './canvas/layout'
 
 const STEP_MS = 520
 
 /**
- * Drives the data-flow animation: whenever a new trace arrives, step from 0 to LAST_STEP.
- * In manual mode (presenter), steps only advance via next()/prev().
+ * Drives the data-flow animation: whenever a new trace arrives, walk through `steps`
+ * (the playback steps of the visible components). In manual mode (presenter),
+ * steps only advance via next()/prev(). Infinity = finished.
  */
-export function usePlayback(traceKey: unknown, manual: boolean) {
+export function usePlayback(traceKey: unknown, manual: boolean, steps: number[]) {
   const [step, setStep] = useState(Infinity)
   const [prevKey, setPrevKey] = useState(traceKey)
 
   // Restart playback when a new trace arrives (state reset during render, React's recommended pattern).
   if (traceKey !== prevKey) {
     setPrevKey(traceKey)
-    setStep(traceKey ? 0 : Infinity)
+    setStep(traceKey ? steps[0] : Infinity)
   }
 
+  const after = (s: number) => steps.find((x) => x > s) ?? Infinity
+  const before = (s: number) => [...steps].reverse().find((x) => x < s) ?? steps[0]
+
   useEffect(() => {
-    if (manual || step > LAST_STEP) return
-    const t = setTimeout(() => setStep((s) => (s >= LAST_STEP ? Infinity : s + 1)), STEP_MS)
+    if (manual || step === Infinity) return
+    const t = setTimeout(() => setStep((s) => steps.find((x) => x > s) ?? Infinity), STEP_MS)
     return () => clearTimeout(t)
-  }, [step, manual])
+  }, [step, manual, steps])
 
   return {
     step,
-    done: step > LAST_STEP,
-    next: () => setStep((s) => (s >= LAST_STEP ? Infinity : s + 1)),
-    prev: () => setStep((s) => (s === Infinity ? LAST_STEP : Math.max(0, s - 1))),
+    done: step === Infinity,
+    /** 0-based position of the current step within `steps` (steps.length when done). */
+    position: step === Infinity ? steps.length : steps.indexOf(step),
+    count: steps.length,
+    isFirst: step === steps[0],
+    next: () => setStep(after),
+    prev: () => setStep(before),
     skip: () => setStep(Infinity),
-    replay: () => setStep(0),
+    replay: () => setStep(steps[0]),
   }
 }

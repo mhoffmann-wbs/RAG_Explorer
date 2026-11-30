@@ -1,5 +1,6 @@
 import { PRESETS } from '../../sim/presets'
-import type { ChunkStrategy, PipelineConfig, ToggleableId, Trace } from '../../sim/types'
+import type { ChunkStrategy, PipelineConfig, Trace } from '../../sim/types'
+import { ComponentToggles } from '../canvas/ComponentToggles'
 import { stage, verdictLabel } from '../canvas/summary'
 import './compare.css'
 
@@ -12,14 +13,6 @@ interface Props {
   ask: (q: string) => void
   onClose: () => void
 }
-
-const TOGGLES: { id: ToggleableId; label: string }[] = [
-  { id: 'memory', label: 'Memory' },
-  { id: 'rewrite', label: 'Rewrite' },
-  { id: 'hyde', label: 'HyDE' },
-  { id: 'retriever', label: 'Retriever' },
-  { id: 'reranker', label: 'Reranker' },
-]
 
 const STRATEGIES: ChunkStrategy[] = ['fixed', 'sentence', 'paragraph', 'recursive', 'semantic']
 
@@ -75,16 +68,7 @@ function Column({ side, config, trace, other, setConfig }: ColumnProps) {
     <section className={`cmp-col side-${side}`}>
       <h3>Pipeline {side}</h3>
       <div className="cmp-toggles">
-        {TOGGLES.map((t) => (
-          <button
-            key={t.id}
-            className={'cmp-toggle' + (config.enabled[t.id] ? ' on' : '')}
-            onClick={() => set({ enabled: { ...config.enabled, [t.id]: !config.enabled[t.id] } })}
-            aria-pressed={config.enabled[t.id]}
-          >
-            {t.label}
-          </button>
-        ))}
+        <ComponentToggles enabled={config.enabled} onToggle={(id) => set({ enabled: { ...config.enabled, [id]: !config.enabled[id] } })} />
       </div>
       <div className="cmp-knobs">
         <label>

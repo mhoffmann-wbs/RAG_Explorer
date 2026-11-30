@@ -15,7 +15,7 @@ npm run build    # static site in dist/
 
 ## What's inside
 
-- **Flow chart**: indexing (documents → splitter → embedding model → vector index) and querying (message → query rewrite → HyDE → embedding → retriever → reranker → prompt → LLM → response, with memory). The power buttons switch components on and off.
+- **Flow chart**: indexing (documents → splitter → embedding model → vector index) and querying (message → query rewrite → HyDE → embedding → retriever → reranker → prompt → LLM → response, with memory). Only enabled components are drawn. Switch them on and off with the chips above the chart (or the power button on a box).
 - **Inspector**: click a node to open its *Explore* tab (live input/output plus a playground) or its *How it works* tab.
 - **Example questions**: each one shows off one component and goes wrong without it:
 

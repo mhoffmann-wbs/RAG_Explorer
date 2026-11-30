@@ -34,6 +34,14 @@
   stroke-dasharray: 3 6;
   opacity: 0.4;
 }
+.node {
+  animation: node-in 0.3s ease;
+}
+@keyframes node-in {
+  from {
+    opacity: 0;
+  }
+}
 .edge.dashed path {
   stroke-dasharray: 6 5;
 }
@@ -84,13 +92,11 @@
   stroke-width: 3.5;
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent));
 }
-.node.off .shape,
 .node.dim .shape {
   fill: var(--surface);
   stroke-dasharray: 5 4;
   opacity: 0.6;
 }
-.node.off .node-label,
 .node.dim .node-label {
   opacity: 0.5;
 }

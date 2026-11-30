@@ -154,3 +154,32 @@ pre {
   color: var(--text-3);
   margin: 0 0 6px;
 }
+
+/* On/off chips for pipeline components (canvas header and A/B compare) */
+.chip-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chip-toggle {
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--text-3);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+.chip-toggle.on {
+  border: 1px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+  color: var(--text);
+  text-decoration: none;
+}
+.chip-toggle:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.chip-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
