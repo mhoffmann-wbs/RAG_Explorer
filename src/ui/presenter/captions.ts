@@ -1,5 +1,6 @@
 // Narration for each playback step, filled with data from the current trace.
 import { stage, verdictLabel } from '../canvas/summary'
+import { MESSAGE_STEP } from '../canvas/layout'
 import { getKnowledgeBase } from '../../sim/pipeline'
 import type { Trace } from '../../sim/types'
 import type { NodeId } from '../state'
@@ -16,6 +17,8 @@ const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' :
 export function stepCaption(step: number, t: Trace): Caption {
   const on = t.config.enabled
   switch (step) {
+    case MESSAGE_STEP:
+      return { title: 'Message', text: `The user asks: “${short(t.question, 110)}”. Press ▶ to send it through the pipeline.`, focus: 'message' }
     case 0: {
       const s = stage(t, 'rewrite')
       if (!on.retriever) return { title: 'Message', text: 'Retrieval is switched off: the message goes straight into the prompt.', focus: 'message' }

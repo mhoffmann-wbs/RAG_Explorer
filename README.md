@@ -15,7 +15,7 @@ npm run build    # static site in dist/
 
 ## What's inside
 
-- **Flow chart**: indexing (documents → splitter → embedding model → vector index) and querying (message → query rewrite → HyDE → embedding → retriever → reranker → prompt → LLM → response, with memory). Only enabled components are drawn. Switch them on and off with the chips above the chart (or the power button on a box).
+- **Flow chart**: indexing (documents → splitter → embedding model → vector index) and querying (message → query rewrite → HyDE → embedding → retriever → reranker → prompt → LLM → response, with memory). Only enabled components are drawn. Switch them on and off with the chips above the chart, or remove one with the ✕ on its box and add it back with the + on the connection where it belongs.
 - **Inspector**: shows the selected node's *Explore* view (live input/output plus a playground) next to its *How it works* explanation. *Message* is selected at start; its Explore view is the chat.
 - **Example questions**: each one shows off one component and goes wrong without it:
 
@@ -30,7 +30,7 @@ npm run build    # static site in dist/
 
 - **Setups & scoreboard**: one-click setups (LLM only, naive RAG, tiny chunks, whole documents, top-8, semantic chunking, rewrite + rerank, advanced RAG). The scoreboard runs every setup on every example question and shows accuracy next to context precision, context size and LLM calls.
 - **A/B compare**: one question through two configurations, side by side.
-- **Presenter mode**: step through the pipeline with ◀ ▶ or the arrow keys, with narration and larger type.
+- **Step-by-Step**: a sent question waits at the Message node; step through the pipeline with ◀ ▶ or the arrow keys, with narration and larger type.
 
 ## How the simulation works
 

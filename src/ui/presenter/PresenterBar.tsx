@@ -20,7 +20,7 @@ export function PresenterBar({ trace, step, position, count, lastStep, isFirst, 
   if (!trace) {
     return (
       <div className="presenter-bar">
-        <p className="pb-text muted">Presenter mode: ask a question, then use ◀ ▶ (or the arrow keys) to walk through the pipeline step by step.</p>
+        <p className="pb-text muted">Step-by-Step: ask a question, then use ◀ ▶ (or the arrow keys) to walk through the pipeline step by step.</p>
       </div>
     )
   }

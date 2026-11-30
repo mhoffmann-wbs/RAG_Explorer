@@ -130,7 +130,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
     analogy: 'A colleague who remembers what you asked five minutes ago, instead of meeting you fresh each time.',
     tryIt: [
-      'Ask "And what about part-timers?" with Memory on, then switch it off using the power toggle on the canvas node. The bot no longer knows what you mean.',
+      'Ask "And what about part-timers?" with Memory on, then remove it with the ✕ on its box in the flow chart. The bot no longer knows what you mean.',
       'Turn Memory on and Query rewrite off, then ask it again. The LLM understands the question, but retrieval may still miss.',
     ],
   },
@@ -189,7 +189,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
     analogy: 'Quickly pulling the books that look most relevant from the shelf, judging by title only.',
     tryIt: [
-      'Ask "How many vacation days do I get?" with the Retriever on, then switch it off with the power toggle. Compare the grounded answer with the confident but wrong one.',
+      'Ask "How many vacation days do I get?" with the Retriever on, then remove it with the ✕ on its box in the flow chart. Compare the grounded answer with the confident but wrong one.',
       'Open the Retriever and move the top-k slider from 1 to 6 while asking "What do I need to bring on my first day?". See which chunks enter the context.',
       'Ask "Is it safe to use the hotel Wi-Fi for work?" with top-k 3 and note that the security chunk is missing.',
     ],

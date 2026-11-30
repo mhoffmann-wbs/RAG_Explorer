@@ -82,6 +82,8 @@ export interface Layout {
 }
 
 export const LAST_STEP = 8
+/** Extra first step in Step-by-Step mode: the question waits at the Message node until ▶ is pressed. */
+export const MESSAGE_STEP = -1
 
 const RETRIEVAL_ONLY = new Set(['rewrite', 'hyde', 'embed-query', 'retriever', 'reranker'])
 

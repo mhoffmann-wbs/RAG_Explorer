@@ -4,10 +4,10 @@ import { ChatPanel } from './ui/chat/ChatPanel'
 import { Inspector } from './ui/inspector/Inspector'
 import { ComparePanel } from './ui/compare/ComparePanel'
 import { ComponentToggles } from './ui/canvas/ComponentToggles'
-import { buildLayout } from './ui/canvas/layout'
+import { buildLayout, MESSAGE_STEP } from './ui/canvas/layout'
 import { stepCaption } from './ui/presenter/captions'
 import { PresenterBar } from './ui/presenter/PresenterBar'
-import { useAppState } from './ui/state'
+import { useAppState, type NodeId } from './ui/state'
 import { Scoreboard } from './ui/setups/Scoreboard'
 import { SetupPicker } from './ui/setups/SetupPicker'
 import { usePlayback } from './ui/usePlayback'
@@ -25,13 +25,15 @@ export default function App() {
   const { state, select, ask, clearChat, setConfig, setCompare, toggle } = useAppState()
   const [presenting, setPresenting] = useState(false)
   const [scoreboard, setScoreboard] = useState(false)
-  const { steps } = useMemo(() => buildLayout(state.config.enabled), [state.config.enabled])
+  const { steps: layoutSteps } = useMemo(() => buildLayout(state.config.enabled), [state.config.enabled])
+  // Step-by-Step starts at the Message node, so sending a question doesn't jump ahead on its own.
+  const steps = useMemo(() => (presenting ? [MESSAGE_STEP, ...layoutSteps] : layoutSteps), [presenting, layoutSteps])
   const playback = usePlayback(state.trace, presenting, steps)
   const lastStep = steps[steps.length - 1]
   const theme = useTheme()
   const { next, prev } = playback
 
-  // Presenter mode: the inspector follows the step being narrated; arrow keys step through.
+  // Step-by-Step: the inspector follows the step being narrated; arrow keys step through.
   const focus = presenting && state.trace ? stepCaption(playback.done ? lastStep : playback.step, state.trace).focus : null
   useEffect(() => {
     if (focus) select(focus)
@@ -46,6 +48,13 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [presenting, next, prev])
+
+  // Clicking a node opens its Explore / How it works panel, replacing the scoreboard or A/B compare.
+  const openNode = (node: NodeId) => {
+    select(node)
+    setScoreboard(false)
+    if (state.compare) setCompare(false)
+  }
 
   return (
     <div className={'app' + (presenting ? ' presenting' : '')}>
@@ -71,25 +80,23 @@ export default function App() {
           <button
             className={'btn' + (scoreboard ? ' active' : '')}
             onClick={() => {
-              setScoreboard(!scoreboard)
+              setScoreboard(true)
               setCompare(false)
             }}
-            aria-pressed={scoreboard}
           >
             Scoreboard
           </button>
           <button
             className={'btn' + (state.compare ? ' active' : '')}
             onClick={() => {
-              setCompare(!state.compare)
+              setCompare(true)
               setScoreboard(false)
             }}
-            aria-pressed={state.compare}
           >
             A/B compare
           </button>
           <button className={'btn' + (presenting ? ' active' : '')} onClick={() => setPresenting((p) => !p)} aria-pressed={presenting}>
-            Presenter mode
+            Step-by-Step
           </button>
           <button className="btn" onClick={theme.toggle} aria-label="Toggle dark mode">
             {theme.dark ? '☀︎' : '☾'}
@@ -109,7 +116,7 @@ export default function App() {
           trace={state.trace}
           step={playback.step}
           selected={state.selected}
-          onSelect={select}
+          onSelect={openNode}
           onToggle={(id) => toggle(id)}
         />
         {presenting && (
