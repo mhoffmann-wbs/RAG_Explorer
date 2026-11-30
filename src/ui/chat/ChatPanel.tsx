@@ -67,7 +67,7 @@ export function ChatPanel({ history, trace, ask, clear, pending }: Props) {
         {PRESETS.map((p) => (
           <button key={p.id} className="preset" onClick={() => ask(p.question)} title={p.lesson}>
             <span className="preset-tag">{SHOWCASE_LABEL[p.showcases]}</span>
-            {p.question}
+            <span className="preset-q">{p.question}</span>
           </button>
         ))}
       </div>

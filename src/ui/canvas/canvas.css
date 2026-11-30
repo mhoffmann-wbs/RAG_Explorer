@@ -110,6 +110,10 @@
 }
 .node-summary {
   text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   font-size: 12px;
   font-weight: 600;
   fill: var(--c);

@@ -1,0 +1,41 @@
+.presenter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  margin: 6px -12px -8px;
+  background: var(--accent-soft);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.presenter-bar .btn {
+  font-size: 18px;
+  padding: 6px 16px;
+}
+.pb-body {
+  flex: 1;
+  min-width: 0;
+}
+.pb-step {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+.pb-text {
+  margin: 2px 0 0;
+  font-size: 17px;
+}
+
+/* Presenter mode: bigger type everywhere for projectors */
+.app.presenting {
+  font-size: 16px;
+}
+.app.presenting .insp-head h2 {
+  font-size: 22px;
+}
+.app.presenting .msg {
+  font-size: 16px;
+}

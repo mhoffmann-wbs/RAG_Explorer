@@ -61,7 +61,7 @@ export function PipelineCanvas({ config, trace, step, selected, onSelect, onTogg
           off={!!n.toggle && !enabled[n.toggle]}
           dim={isDimmed(n, enabled)}
           selected={selected === n.select}
-          summary={n.key === 'docs' ? `${CORPUS.length} documents` : nodeSummary(n.key, trace, chunkCount)}
+          summary={!ran || litAt(n.key) <= step ? (n.key === 'docs' ? `${CORPUS.length} documents` : nodeSummary(n.key, trace, chunkCount)) : null}
           lit={ran && litAt(n.key) <= step}
           onSelect={() => onSelect(n.select)}
           onToggle={n.toggle ? () => onToggle(n.toggle!) : undefined}
@@ -129,7 +129,7 @@ function Node({ node, off, dim, selected, lit, summary, onSelect, onToggle }: No
         </text>
       )}
       {summary && !off && (
-        <text className="node-summary" y={node.shape === 'circle' ? 54 : NODE_H / 2 + 18}>
+        <text className="node-summary" x={SUMMARY_DX[node.key] ?? 0} y={node.shape === 'circle' ? 54 : NODE_H / 2 + 18}>
           {summary}
         </text>
       )}
@@ -153,6 +153,9 @@ function Node({ node, off, dim, selected, lit, summary, onSelect, onToggle }: No
     </g>
   )
 }
+
+/** Nodes with a vertical edge leaving/entering below get their readout shifted aside. */
+const SUMMARY_DX: Record<string, number> = { index: 46, memory: 46, prompt: 44 }
 
 function Shape({ shape }: { shape: CanvasNode['shape'] }) {
   const w = NODE_W

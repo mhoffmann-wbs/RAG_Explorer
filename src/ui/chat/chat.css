@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 80px;
+  min-height: 140px;
 }
 .msg {
   max-width: 92%;
@@ -86,12 +86,19 @@
 .preset {
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 10px;
-  padding: 4px 10px;
+  border-radius: 8px;
+  padding: 3px 9px;
   font-size: 12.5px;
   text-align: left;
   display: inline-flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+}
+.preset-q {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .preset:hover {
   border-color: var(--accent);

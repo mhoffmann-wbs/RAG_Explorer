@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { PipelineCanvas } from './ui/canvas/PipelineCanvas'
 import { ChatPanel } from './ui/chat/ChatPanel'
 import { Inspector } from './ui/inspector/Inspector'
+import { ComparePanel } from './ui/compare/ComparePanel'
+import { LAST_STEP } from './ui/canvas/layout'
+import { stepCaption } from './ui/presenter/captions'
+import { PresenterBar } from './ui/presenter/PresenterBar'
 import { useAppState } from './ui/state'
 import { usePlayback } from './ui/usePlayback'
 import './App.css'
@@ -15,12 +19,30 @@ const LEGEND = [
 ] as const
 
 export default function App() {
-  const { state, select, ask, clearChat, setConfig, toggle } = useAppState()
-  const playback = usePlayback(state.trace, false)
+  const { state, select, ask, clearChat, setConfig, setCompare, toggle } = useAppState()
+  const [presenting, setPresenting] = useState(false)
+  const playback = usePlayback(state.trace, presenting)
   const theme = useTheme()
+  const { next, prev } = playback
+
+  // Presenter mode: the inspector follows the step being narrated; arrow keys step through.
+  const focus = presenting && state.trace ? stepCaption(Math.min(playback.step, LAST_STEP), state.trace).focus : null
+  useEffect(() => {
+    if (focus) select(focus)
+  }, [focus, select])
+  useEffect(() => {
+    if (!presenting) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, textarea, select')) return
+      if (e.key === 'ArrowRight') next()
+      if (e.key === 'ArrowLeft') prev()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [presenting, next, prev])
 
   return (
-    <div className="app">
+    <div className={'app' + (presenting ? ' presenting' : '')}>
       <header className="topbar">
         <div className="brand">
           <span className="logo" aria-hidden>
@@ -40,6 +62,12 @@ export default function App() {
           ))}
         </ul>
         <div className="top-actions">
+          <button className={'btn' + (state.compare ? ' active' : '')} onClick={() => setCompare(!state.compare)} aria-pressed={state.compare}>
+            A/B compare
+          </button>
+          <button className={'btn' + (presenting ? ' active' : '')} onClick={() => setPresenting((p) => !p)} aria-pressed={presenting}>
+            Presenter mode
+          </button>
           <button className="btn" onClick={theme.toggle} aria-label="Toggle dark mode">
             {theme.dark ? '☀︎' : '☾'}
           </button>
@@ -55,7 +83,8 @@ export default function App() {
           onSelect={select}
           onToggle={(id) => toggle(id)}
         />
-        {state.trace && !playback.done && (
+        {presenting && <PresenterBar trace={state.trace} step={playback.step} next={playback.next} prev={playback.prev} replay={playback.replay} />}
+        {!presenting && state.trace && !playback.done && (
           <button className="btn skip" onClick={playback.skip}>
             Skip animation
           </button>
@@ -63,20 +92,36 @@ export default function App() {
       </section>
 
       <main className="panels">
-        <section className="card">
-          <ChatPanel history={state.history} trace={state.trace} ask={ask} clear={clearChat} pending={!!state.trace && !playback.done} />
-        </section>
-        <section className="card">
-          <Inspector
-            node={state.selected}
-            trace={state.trace}
-            config={state.config}
-            setConfig={(c) => setConfig(c)}
-            ask={ask}
-            onToggle={(id) => toggle(id)}
-            onClose={() => select(null)}
-          />
-        </section>
+        {state.compare ? (
+          <section className="card wide">
+            <ComparePanel
+              configA={state.config}
+              configB={state.configB}
+              traceA={state.trace}
+              traceB={state.traceB}
+              setConfig={setConfig}
+              ask={ask}
+              onClose={() => setCompare(false)}
+            />
+          </section>
+        ) : (
+          <>
+            <section className="card">
+              <ChatPanel history={state.history} trace={state.trace} ask={ask} clear={clearChat} pending={!!state.trace && !playback.done} />
+            </section>
+            <section className="card">
+              <Inspector
+                node={state.selected}
+                trace={state.trace}
+                config={state.config}
+                setConfig={(c) => setConfig(c)}
+                ask={ask}
+                onToggle={(id) => toggle(id)}
+                onClose={() => select(null)}
+              />
+            </section>
+          </>
+        )}
       </main>
     </div>
   )
