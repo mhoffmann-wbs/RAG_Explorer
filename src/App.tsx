@@ -8,6 +8,8 @@ import { buildLayout } from './ui/canvas/layout'
 import { stepCaption } from './ui/presenter/captions'
 import { PresenterBar } from './ui/presenter/PresenterBar'
 import { useAppState } from './ui/state'
+import { Scoreboard } from './ui/setups/Scoreboard'
+import { SetupPicker } from './ui/setups/SetupPicker'
 import { usePlayback } from './ui/usePlayback'
 import './App.css'
 
@@ -22,6 +24,7 @@ const LEGEND = [
 export default function App() {
   const { state, select, ask, clearChat, setConfig, setCompare, toggle } = useAppState()
   const [presenting, setPresenting] = useState(false)
+  const [scoreboard, setScoreboard] = useState(false)
   const { steps } = useMemo(() => buildLayout(state.config.enabled), [state.config.enabled])
   const playback = usePlayback(state.trace, presenting, steps)
   const lastStep = steps[steps.length - 1]
@@ -65,7 +68,24 @@ export default function App() {
           ))}
         </ul>
         <div className="top-actions">
-          <button className={'btn' + (state.compare ? ' active' : '')} onClick={() => setCompare(!state.compare)} aria-pressed={state.compare}>
+          <button
+            className={'btn' + (scoreboard ? ' active' : '')}
+            onClick={() => {
+              setScoreboard(!scoreboard)
+              setCompare(false)
+            }}
+            aria-pressed={scoreboard}
+          >
+            Scoreboard
+          </button>
+          <button
+            className={'btn' + (state.compare ? ' active' : '')}
+            onClick={() => {
+              setCompare(!state.compare)
+              setScoreboard(false)
+            }}
+            aria-pressed={state.compare}
+          >
             A/B compare
           </button>
           <button className={'btn' + (presenting ? ' active' : '')} onClick={() => setPresenting((p) => !p)} aria-pressed={presenting}>
@@ -79,6 +99,8 @@ export default function App() {
 
       <section className="card canvas-card">
         <div className="canvas-toolbar">
+          <SetupPicker config={state.config} onApply={(c) => setConfig(c)} showDescription />
+          <span className="toolbar-sep" />
           <span className="section-title">Components</span>
           <ComponentToggles enabled={state.config.enabled} onToggle={(id) => toggle(id)} />
         </div>
@@ -111,7 +133,21 @@ export default function App() {
       </section>
 
       <main className="panels">
-        {state.compare ? (
+        {scoreboard ? (
+          <section className="card wide">
+            <Scoreboard
+              config={state.config}
+              onApply={(c, question) => {
+                setConfig(c)
+                if (question) {
+                  ask(question)
+                  setScoreboard(false)
+                }
+              }}
+              onClose={() => setScoreboard(false)}
+            />
+          </section>
+        ) : state.compare ? (
           <section className="card wide">
             <ComparePanel
               configA={state.config}

@@ -1,6 +1,7 @@
 import { PRESETS } from '../../sim/presets'
 import type { ChunkStrategy, PipelineConfig, Trace } from '../../sim/types'
 import { ComponentToggles } from '../canvas/ComponentToggles'
+import { SetupPicker } from '../setups/SetupPicker'
 import { stage, verdictLabel } from '../canvas/summary'
 import './compare.css'
 
@@ -67,6 +68,9 @@ function Column({ side, config, trace, other, setConfig }: ColumnProps) {
   return (
     <section className={`cmp-col side-${side}`}>
       <h3>Pipeline {side}</h3>
+      <div className="cmp-setup">
+        <SetupPicker config={config} onApply={setConfig} />
+      </div>
       <div className="cmp-toggles">
         <ComponentToggles enabled={config.enabled} onToggle={(id) => set({ enabled: { ...config.enabled, [id]: !config.enabled[id] } })} />
       </div>

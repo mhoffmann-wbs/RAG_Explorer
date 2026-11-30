@@ -48,3 +48,5 @@ Write each preset question so it showcases one component, i.e. it gives a visibl
 - one where the chunk size or strategy decides whether the answer gets split across chunks.
 
 When you change the corpus, the lexicons or the scripted outputs, check that each preset still demonstrates its effect, and add a Vitest case asserting the on/off difference.
+
+The same goes for the named setups in `src/sim/setups.ts`: `src/sim/evaluate.test.ts` asserts the scoreboard's story (LLM only < naive < rewrite+rerank < advanced; brute-force setups score well here but cost far more context and have lower precision). Keep it passing when tuning anything.

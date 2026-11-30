@@ -57,6 +57,9 @@
   margin: 0 0 8px;
   font-size: 15px;
 }
+.cmp-setup {
+  margin-bottom: 8px;
+}
 .cmp-toggles {
   margin-bottom: 8px;
 }

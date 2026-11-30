@@ -61,6 +61,7 @@
 .top-actions {
   display: flex;
   gap: 6px;
+  margin-left: auto;
 }
 
 .canvas-card {
@@ -77,6 +78,14 @@
 }
 .canvas-toolbar .section-title {
   margin: 0;
+}
+.canvas-toolbar .setup-picker {
+  flex: 1 1 360px;
+}
+.toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
 }
 .canvas-card .skip {
   position: absolute;

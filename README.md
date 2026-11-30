@@ -28,6 +28,7 @@ npm run build    # static site in dist/
   | What do I need to bring on my first day? | Chunking (try fixed-size, 150 chars) |
   | Who is the CEO of Lumora Labs? | Grounding: "I don't know" vs. hallucination |
 
+- **Setups & scoreboard**: one-click setups (LLM only, naive RAG, tiny chunks, whole documents, top-8, semantic chunking, rewrite + rerank, advanced RAG). The scoreboard runs every setup on every example question and shows accuracy next to context precision, context size and LLM calls.
 - **A/B compare**: one question through two configurations, side by side.
 - **Presenter mode**: step through the pipeline with ◀ ▶ or the arrow keys, with narration and larger type.
 
