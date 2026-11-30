@@ -13,12 +13,12 @@ export interface AppState {
   history: ChatTurn[]
   trace: Trace | null
   traceB: Trace | null
-  selected: NodeId | null
+  selected: NodeId
 }
 
 type Action =
   | { type: 'setConfig'; config: PipelineConfig; side?: 'A' | 'B' }
-  | { type: 'select'; node: NodeId | null }
+  | { type: 'select'; node: NodeId }
   | { type: 'ask'; question: string }
   | { type: 'rerun' }
   | { type: 'clearChat' }
@@ -31,7 +31,7 @@ const initial: AppState = {
   history: [],
   trace: null,
   traceB: null,
-  selected: null,
+  selected: 'message',
 }
 
 function run(state: AppState, question: string, history: ChatTurn[]): { trace: Trace; traceB: Trace | null } {
@@ -86,7 +86,7 @@ export function useAppState() {
   const actions = useMemo(
     () => ({
       setConfig: (config: PipelineConfig, side: 'A' | 'B' = 'A') => dispatch({ type: 'setConfig', config, side }),
-      select: (node: NodeId | null) => dispatch({ type: 'select', node }),
+      select: (node: NodeId) => dispatch({ type: 'select', node }),
       ask: (question: string) => dispatch({ type: 'ask', question }),
       clearChat: () => dispatch({ type: 'clearChat' }),
       setCompare: (on: boolean) => dispatch({ type: 'setCompare', on }),

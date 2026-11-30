@@ -1,31 +1,7 @@
-import { findPreset } from '../../../../sim/presets'
+import type { ChatTurn } from '../../../../sim/types'
 import type { ViewProps } from '..'
 import { stage } from '../../../canvas/summary'
-import { CitationChip, EmptyState, IoCard, OffNote } from './shared'
-
-export function MessageView({ trace, ask }: ViewProps) {
-  if (!trace) return <EmptyState component="message" ask={ask} text="The message is the raw question the user types. Everything else in the pipeline starts from it." />
-  const preset = findPreset(trace.question)
-  return (
-    <div className="q-view">
-      <IoCard label="Raw question (pipeline input)">{trace.question}</IoCard>
-      {preset ? (
-        <>
-          <p className="muted q-note">
-            This is the preset <span className="chip">{preset.id}</span> which showcases <b>{preset.showcases}</b>.
-          </p>
-          <div className="q-callout">
-            <p>
-              <b>Lesson.</b> {preset.lesson}
-            </p>
-          </div>
-        </>
-      ) : (
-        <p className="muted q-note">A free-text question, not one of the presets. The simulated LLM steps use simple templates for it.</p>
-      )}
-    </div>
-  )
-}
+import { CitationChip, EmptyState, OffNote } from './shared'
 
 export function MemoryView({ trace, config, ask }: ViewProps) {
   const mem = stage(trace, 'memory')
@@ -39,19 +15,20 @@ export function MemoryView({ trace, config, ask }: ViewProps) {
           The earlier conversation is not sent anywhere: the prompt only holds the system message, the context and the current question, and the rewriter (if on) sees no history. Follow-up questions lose their topic.
         </OffNote>
       )}
-      {mem.history.length === 0 ? (
-        <p className="muted">The chat is empty so far, so there is nothing to remember.</p>
-      ) : (
-        <div className={'q-chat' + (off ? ' dim' : '')}>
-          <p className="section-title">{off ? 'History (not used)' : 'History (transcript)'}</p>
-          {mem.history.map((t, i) => (
-            <div key={i} className={'q-bubble ' + t.role}>
-              <small>{t.role === 'user' ? 'Human' : 'Assistant'}</small>
-              {t.text}
-            </div>
-          ))}
-        </div>
-      )}
+      <div className={'q-chat' + (off ? ' dim' : '')}>
+        <p className="section-title">{off ? 'History before this question (not used)' : 'History before this question (read)'}</p>
+        {mem.history.length === 0 ? (
+          <p className="muted">The chat was empty, so there was nothing to remember.</p>
+        ) : (
+          mem.history.map((t, i) => <Bubble key={i} turn={t} />)
+        )}
+      </div>
+      <div className="q-chat q-chat-new">
+        <p className="section-title">Added after this answer (written)</p>
+        <p className="muted q-note">The response flows back into memory. These two turns were not used for this answer; the next question will read them.</p>
+        <Bubble turn={{ role: 'user', text: trace.question }} isNew />
+        <Bubble turn={{ role: 'assistant', text: trace.answer.text }} isNew />
+      </div>
       <p className="section-title">Where the history goes</p>
       <div className="q-uses">
         <div>
@@ -65,6 +42,18 @@ export function MemoryView({ trace, config, ask }: ViewProps) {
           The query rewriter uses it to turn a follow-up into a standalone question for the retriever.
         </div>
       </div>
+    </div>
+  )
+}
+
+function Bubble({ turn, isNew }: { turn: ChatTurn; isNew?: boolean }) {
+  return (
+    <div className={'q-bubble ' + turn.role + (isNew ? ' new' : '')}>
+      <small>
+        {turn.role === 'user' ? 'Human' : 'Assistant'}
+        {isNew && <span className="q-new-tag">new</span>}
+      </small>
+      {turn.text}
     </div>
   )
 }

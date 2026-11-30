@@ -36,14 +36,13 @@ export function ChatPanel({ history, trace, ask, clear, pending }: Props) {
 
   return (
     <div className="chat">
-      <div className="chat-head">
-        <p className="section-title">Chat</p>
-        {history.length > 0 && (
+      {history.length > 0 && (
+        <div className="chat-head">
           <button className="btn small" onClick={clear}>
-            Clear
+            Clear chat
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="chat-log">
         {visible.length === 0 && <p className="muted">Pick an example question below or type your own. Each one shows off a different component.</p>}

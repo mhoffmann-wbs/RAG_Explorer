@@ -82,6 +82,10 @@
 .q-bubble.assistant { align-self: flex-start; }
 .q-bubble small { display: block; color: var(--text-3); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; }
 .q-chat.dim { opacity: 0.5; }
+.q-chat-new { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.q-chat-new .q-note { margin: 0 0 4px; }
+.q-bubble.new { border: 1.5px dashed var(--accent); }
+.q-new-tag { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--accent); color: #fff; font-weight: 600; }
 .q-uses { display: flex; gap: 8px; flex-wrap: wrap; }
 .q-uses > div { flex: 1 1 200px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; }
 

@@ -160,22 +160,17 @@ export default function App() {
             />
           </section>
         ) : (
-          <>
-            <section className="card">
-              <ChatPanel history={state.history} trace={state.trace} ask={ask} clear={clearChat} pending={!!state.trace && !playback.done} />
-            </section>
-            <section className="card">
-              <Inspector
-                node={state.selected}
-                trace={state.trace}
-                config={state.config}
-                setConfig={(c) => setConfig(c)}
-                ask={ask}
-                onToggle={(id) => toggle(id)}
-                onClose={() => select(null)}
-              />
-            </section>
-          </>
+          <section className="card wide">
+            <Inspector
+              node={state.selected}
+              trace={state.trace}
+              config={state.config}
+              setConfig={(c) => setConfig(c)}
+              ask={ask}
+              onToggle={(id) => toggle(id)}
+              chat={<ChatPanel history={state.history} trace={state.trace} ask={ask} clear={clearChat} pending={!!state.trace && !playback.done} />}
+            />
+          </section>
         )}
       </main>
     </div>

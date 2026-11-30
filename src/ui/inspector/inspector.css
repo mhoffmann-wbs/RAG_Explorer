@@ -4,9 +4,6 @@
   min-height: 0;
   height: 100%;
 }
-.inspector.empty {
-  padding: 16px;
-}
 .insp-head {
   display: flex;
   align-items: flex-start;
@@ -37,29 +34,59 @@
 .insp-dot.cat-model { background: var(--cat-model); }
 .insp-dot.cat-data { background: var(--cat-data); }
 
-.insp-tabs {
+.insp-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  border-top: 1px solid var(--border);
+}
+.insp-col {
   display: flex;
-  gap: 4px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--border);
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
-.insp-tabs button {
-  border: none;
-  background: none;
-  padding: 8px 10px;
-  color: var(--text-2);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+.insp-col.learn {
+  border-left: 1px solid var(--border);
 }
-.insp-tabs button.on {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
+.insp-col-title {
+  margin: 0;
+  padding: 10px 16px 0;
 }
 .insp-body {
   flex: 1;
   overflow: auto;
-  padding: 14px 16px 24px;
+  padding: 10px 16px 24px;
+}
+/* The chat manages its own scrolling and spacing. */
+.insp-col.is-chat .insp-body {
+  overflow: hidden;
+  padding: 0;
+}
+.insp-col.is-chat {
+  position: relative;
+}
+.insp-col.is-chat .chat {
+  padding-top: 10px;
+}
+.insp-col.is-chat .chat-head {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+}
+
+@media (max-width: 900px) {
+  .insp-cols {
+    grid-template-columns: 1fr;
+  }
+  .insp-col.learn {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  .insp-col.is-chat .chat {
+    min-height: 420px;
+  }
 }
 
 .explain p {

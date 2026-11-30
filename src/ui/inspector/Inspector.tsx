@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { CONTENT } from '../../content/components'
 import type { PipelineConfig, ToggleableId, Trace } from '../../sim/types'
 import { NODES } from '../canvas/layout'
@@ -7,27 +7,17 @@ import './inspector.css'
 import { VIEWS } from './views'
 
 interface Props {
-  node: NodeId | null
+  node: NodeId
   trace: Trace | null
   config: PipelineConfig
   setConfig: (c: PipelineConfig) => void
   ask: (q: string) => void
   onToggle: (id: ToggleableId) => void
-  onClose: () => void
+  /** The chat, shown as the Explore view of the Message node. */
+  chat: ReactNode
 }
 
-type Tab = 'explore' | 'learn'
-
-export function Inspector({ node, trace, config, setConfig, ask, onToggle, onClose }: Props) {
-  const [tab, setTab] = useState<Tab>('explore')
-  if (!node) {
-    return (
-      <div className="inspector empty">
-        <p className="section-title">Inspector</p>
-        <p className="muted">Click any box in the flow chart to see what it does and to play with it. The power buttons switch components on and off.</p>
-      </div>
-    )
-  }
+export function Inspector({ node, trace, config, setConfig, ask, onToggle, chat }: Props) {
   const content = CONTENT[node]
   const canvasNode = NODES.find((n) => n.select === node)
   const toggle = canvasNode?.toggle
@@ -46,28 +36,27 @@ export function Inspector({ node, trace, config, setConfig, ask, onToggle, onClo
             {config.enabled[toggle] ? 'On' : 'Off'}
           </button>
         )}
-        <button className="btn insp-close" onClick={onClose} aria-label="Close inspector">
-          ✕
-        </button>
       </header>
 
-      <nav className="insp-tabs">
-        <button className={tab === 'explore' ? 'on' : ''} onClick={() => setTab('explore')}>
-          Explore
-        </button>
-        <button className={tab === 'learn' ? 'on' : ''} onClick={() => setTab('learn')}>
-          How it works
-        </button>
-      </nav>
-
-      <div className="insp-body">
-        {tab === 'learn' ? (
-          <Explanation node={node} />
-        ) : View ? (
-          <View trace={trace} config={config} setConfig={setConfig} ask={ask} />
-        ) : (
-          <p className="muted">Nothing to explore here yet.</p>
-        )}
+      <div className="insp-cols">
+        <section className={'insp-col explore' + (node === 'message' ? ' is-chat' : '')}>
+          <p className="section-title insp-col-title">Explore</p>
+          <div className="insp-body">
+            {node === 'message' ? (
+              chat
+            ) : View ? (
+              <View trace={trace} config={config} setConfig={setConfig} ask={ask} />
+            ) : (
+              <p className="muted">Nothing to explore here yet.</p>
+            )}
+          </div>
+        </section>
+        <section className="insp-col learn">
+          <p className="section-title insp-col-title">How it works</p>
+          <div className="insp-body">
+            <Explanation node={node} />
+          </div>
+        </section>
       </div>
     </div>
   )
