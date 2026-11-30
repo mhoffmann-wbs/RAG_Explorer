@@ -1,0 +1,144 @@
+.pipeline {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+
+.lane-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text-3);
+}
+.lane-sep {
+  stroke: var(--border);
+  stroke-dasharray: 2 6;
+}
+
+/* Edges */
+.edge path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2.5;
+  transition: stroke 0.25s, opacity 0.25s;
+}
+.edge.done path,
+.edge.active path {
+  stroke: var(--accent);
+}
+.edge.idle path {
+  stroke: var(--text-3);
+  opacity: 0.55;
+}
+.edge.off path {
+  stroke-dasharray: 3 6;
+  opacity: 0.4;
+}
+.edge.dashed path {
+  stroke-dasharray: 6 5;
+}
+.arrowhead {
+  fill: var(--text-3);
+}
+.packet {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
+/* Nodes */
+.node {
+  cursor: pointer;
+  outline: none;
+  --c: var(--accent);
+}
+.node.cat-io { --c: var(--cat-io); }
+.node.cat-llm { --c: var(--cat-llm); }
+.node.cat-pipe { --c: var(--cat-pipe); }
+.node.cat-model { --c: var(--cat-model); }
+.node.cat-data { --c: var(--cat-data); }
+
+.node .shape {
+  fill: color-mix(in srgb, var(--c) 14%, var(--surface));
+  stroke: var(--c);
+  stroke-width: 2;
+  transition: fill 0.3s, stroke-width 0.15s, opacity 0.25s;
+}
+.node .shape.back {
+  opacity: 0.55;
+}
+.node .shape-line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.node.lit .shape {
+  fill: color-mix(in srgb, var(--c) 30%, var(--surface));
+}
+.node:hover .shape,
+.node:focus-visible .shape {
+  stroke-width: 3;
+}
+.node.selected .shape {
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent));
+}
+.node.off .shape,
+.node.dim .shape {
+  fill: var(--surface);
+  stroke-dasharray: 5 4;
+  opacity: 0.6;
+}
+.node.off .node-label,
+.node.dim .node-label {
+  opacity: 0.5;
+}
+
+.node-label {
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 650;
+  fill: var(--text);
+  pointer-events: none;
+}
+.node-sub {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: var(--text-2);
+  pointer-events: none;
+}
+.node-summary {
+  text-anchor: middle;
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--c);
+  pointer-events: none;
+}
+
+/* On/off switch badge */
+.toggle circle {
+  fill: var(--surface);
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+}
+.toggle path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.toggle.on circle {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
+.toggle.on path {
+  stroke: #fff;
+}
+.toggle:hover circle {
+  stroke-width: 2.5;
+}
+
+.pipeline.compact .lane-label {
+  display: none;
+}

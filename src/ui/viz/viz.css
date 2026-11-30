@@ -1,0 +1,111 @@
+/* Vector bars */
+.vbars {
+  display: grid;
+  gap: 3px;
+}
+.vbar-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.vbars.compact .vbar-row {
+  grid-template-columns: 74px 1fr;
+  font-size: 11px;
+}
+.vbar-label {
+  color: var(--text-2);
+  text-align: right;
+}
+.vbar-track {
+  position: relative;
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.vbar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  transition: width 0.4s ease;
+}
+.vbar-compare {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border: 1.5px solid var(--text);
+  border-radius: 5px;
+  background: transparent;
+  transition: width 0.4s ease;
+}
+.vbar-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* Meaning map */
+.mmap {
+  width: 100%;
+}
+.mmap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.mmap-ring {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 0.006;
+}
+.mmap-ring.inner {
+  fill: none;
+  stroke-dasharray: 0.02 0.02;
+}
+.mmap-axis {
+  stroke: var(--border);
+  stroke-width: 0.005;
+}
+.mmap-dim {
+  font-size: 0.075px;
+  font-weight: 650;
+}
+.mmap-dot {
+  stroke: var(--surface);
+  stroke-width: 0.008;
+  cursor: pointer;
+  transition: r 0.2s, opacity 0.2s;
+}
+.mmap-dot.faded {
+  opacity: 0.35;
+}
+.mmap-dot.hi,
+.mmap-dot.selected {
+  stroke: var(--text);
+  stroke-width: 0.012;
+}
+.mmap-link {
+  stroke-width: 0.01;
+  stroke-dasharray: 0.025 0.015;
+  opacity: 0.8;
+}
+.mmap-query path {
+  stroke: var(--surface);
+  stroke-width: 0.01;
+}
+.mmap-qlabel {
+  font-size: 0.065px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 0.02;
+}
+.mmap-tip {
+  min-height: 2.8em;
+  font-size: 12px;
+  color: var(--text-2);
+  padding: 4px 2px 0;
+}
