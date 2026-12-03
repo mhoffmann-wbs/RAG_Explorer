@@ -88,7 +88,9 @@ export function stepCaption(step: number, t: Trace): Caption {
       return {
         title: 'Evaluation: scorecard',
         text: scores.length
-          ? `Mean score ${fmt(scores.reduce((a, b) => a + b, 0) / scores.length)}. Weakest: ${WEAKEST[weakest]}. Run the whole test set in the Scorecard to compare setups.`
+          ? `Mean score ${fmt(scores.reduce((a, b) => a + b, 0) / scores.length)}. ${
+              m[weakest].score! < 1 ? `Weakest: ${WEAKEST[weakest]}.` : 'Every metric is perfect for this question.'
+            } Run the whole test set in the Scorecard to compare setups.`
           : 'Nothing could be graded for this question.',
         focus: 'scorecard',
       }

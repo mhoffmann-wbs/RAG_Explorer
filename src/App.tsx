@@ -43,7 +43,7 @@ export default function App() {
   const playback = usePlayback(state.trace, presenting, steps)
   const lastStep = steps[steps.length - 1]
   const theme = useTheme()
-  const { next, prev } = playback
+  const { next, prev, replay, skip } = playback
 
   // Step-by-Step: the inspector follows the step being narrated; arrow keys step through.
   const focus = presenting && state.trace ? stepCaption(playback.done ? lastStep : playback.step, state.trace).focus : null
@@ -56,10 +56,12 @@ export default function App() {
       if ((e.target as HTMLElement).closest('input, textarea, select')) return
       if (e.key === 'ArrowRight') next()
       if (e.key === 'ArrowLeft') prev()
+      if (e.key === 'Home') replay()
+      if (e.key === 'End') skip()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [presenting, next, prev])
+  }, [presenting, next, prev, replay, skip])
 
   // Clicking a node opens its Explore / How it works panel, replacing the scoreboard or A/B compare.
   const openNode = (node: NodeId) => {
@@ -159,6 +161,7 @@ export default function App() {
             next={playback.next}
             prev={playback.prev}
             replay={playback.replay}
+            skip={playback.skip}
           />
         )}
         {!presenting && state.trace && !playback.done && (

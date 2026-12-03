@@ -13,14 +13,15 @@ interface Props {
   next: () => void
   prev: () => void
   replay: () => void
+  skip: () => void
 }
 
 /** Step-through narration for live teaching: one pipeline stage at a time. */
-export function PresenterBar({ trace, step, position, count, lastStep, isFirst, next, prev, replay }: Props) {
+export function PresenterBar({ trace, step, position, count, lastStep, isFirst, next, prev, replay, skip }: Props) {
   if (!trace) {
     return (
       <div className="presenter-bar">
-        <p className="pb-text muted">Step-by-Step: ask a question, then use ◀ ▶ (or the arrow keys) to walk through the pipeline step by step.</p>
+        <p className="pb-text muted">Step-by-Step: ask a question, then use ◀ ▶ (or the arrow keys; ⏮ ⏭ or Home / End jump to the start or end) to walk through the pipeline step by step.</p>
       </div>
     )
   }
@@ -28,6 +29,9 @@ export function PresenterBar({ trace, step, position, count, lastStep, isFirst, 
   const cap = stepCaption(done ? lastStep : step, trace)
   return (
     <div className="presenter-bar">
+      <button className="btn" onClick={replay} disabled={isFirst} aria-label="First step">
+        ⏮
+      </button>
       <button className="btn" onClick={prev} disabled={isFirst} aria-label="Previous step">
         ◀
       </button>
@@ -46,6 +50,9 @@ export function PresenterBar({ trace, step, position, count, lastStep, isFirst, 
           ▶
         </button>
       )}
+      <button className="btn" onClick={skip} disabled={done} aria-label="Last step">
+        ⏭
+      </button>
     </div>
   )
 }
