@@ -241,7 +241,8 @@ export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = fal
   let sameModel: Layout['sameModel'] = null
   if (eq && ei) {
     const y = QY + NODE_H / 2 + 28
-    sameModel = { path: rounded([[eq.x, QY + NODE_H / 2], [eq.x, y], [ei.x, y], [ei.x, IY - NODE_H / 2]], 10), x: ei.x, y: IY - NODE_H / 2 - 24 }
+    sameModel = { path: rounded([[eq.x, QY + NODE_H / 2], [eq.x, y], [ei.x, y], [ei.x, IY - NODE_H / 2]], 10), x: ei.x - 50, y: IY - NODE_H / 2 - 24 }
+    // The label sits left of the link: the vector index arrow runs to the right of it.
     // Keep the query tile's readout clear of the link's horizontal run.
     summaryDx['embed-query'] = eq.x < ei.x ? -50 : 50
   }
