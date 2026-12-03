@@ -68,7 +68,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
     why: 'Computers cannot compare "meaning" directly, and keyword search misses synonyms ("car" vs. "automobile"). Embeddings let you search by meaning, using plain maths.',
     tradeoffs: [
-      'The same model must embed both the chunks and the queries, otherwise the vectors are not comparable.',
+      'The same model must embed both the chunks and the queries, otherwise the vectors are not comparable. That is why the two Embedding tiles on the canvas are tied together with a dotted "same model" link.',
       'Bigger models are usually more accurate but slower and costlier; changing the model means re-embedding everything.',
       'Embeddings capture topic well but can miss exact details such as names, numbers or negation.',
     ],
@@ -199,7 +199,8 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     tagline: 'Re-scores the retrieved chunks by reading them together with the question.',
     what: [
       'The retriever fetches a wider set of candidates cheaply; the reranker then reorders them and keeps the best k. A cross-encoder reads the question and each chunk together in one pass, so it can notice exact matches and details that a separate embedding blurs.',
-      'That is more accurate than a bi-encoder but much slower, so it only runs on a short candidate list. Real examples are Cohere Rerank or BGE rerankers. Here, the cross-encoder is simulated with word overlap blended with topic similarity.',
+      'A cross-encoder is a model of its own, not an embedding model: it produces no vectors, only one relevance score per (question, chunk) pair. Nothing can be computed ahead of time, so it is more accurate than a bi-encoder but much slower and only runs on a short candidate list. Real examples are Cohere Rerank or BGE rerankers.',
+      'Here, the cross-encoder is simulated by scoring the question and each chunk together: shared words plus how well their topics match.',
     ],
     why: 'The right chunk is often retrieved, just not ranked high enough to make the top k. Without reranking it never reaches the prompt.',
     tradeoffs: [

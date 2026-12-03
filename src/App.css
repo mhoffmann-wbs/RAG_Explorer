@@ -75,6 +75,8 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 4px 4px 0;
+  /* Hides the separator of .toolbar-components once it wraps to the start of a row. */
+  overflow-x: clip;
 }
 .canvas-toolbar .section-title {
   margin: 0;
@@ -82,7 +84,16 @@
 .canvas-toolbar .setup-picker {
   flex: 1 1 360px;
 }
-.toolbar-sep {
+/* Title and toggles wrap together; the separator sits in the gap before them. */
+.toolbar-components {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: -11px;
+}
+.toolbar-components::before {
+  content: '';
   width: 1px;
   height: 20px;
   background: var(--border);

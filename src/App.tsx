@@ -29,7 +29,7 @@ const LEGEND = [
   ['io', 'What the user sees'],
   ['llm', 'LLM call'],
   ['pipe', 'Pipeline step'],
-  ['model', 'Embedding model'],
+  ['model', 'Embedding / reranker'],
   ['data', 'Stored data'],
 ] as const
 
@@ -138,9 +138,10 @@ export default function App() {
       <section className="card canvas-card">
         <div className="canvas-toolbar">
           <SetupPicker config={state.config} onApply={(c) => setConfig(c)} showDescription />
-          <span className="toolbar-sep" />
-          <span className="section-title">Components</span>
-          <ComponentToggles enabled={state.config.enabled} onToggle={(id) => toggle(id)} />
+          <div className="toolbar-components">
+            <span className="section-title">Components</span>
+            <ComponentToggles enabled={state.config.enabled} onToggle={(id) => toggle(id)} />
+          </div>
         </div>
         <PipelineCanvas
           config={state.config}

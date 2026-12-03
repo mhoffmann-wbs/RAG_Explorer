@@ -49,7 +49,7 @@ export const NODES: CanvasNode[] = [
   { key: 'hyde', select: 'hyde', label: 'HyDE', sub: 'small LLM', x: 0, y: QY, category: 'llm', shape: 'rect', toggle: 'hyde', lane: 'query', step: 1 },
   { key: 'embed-query', select: 'embedding', label: 'Embedding', sub: 'model', x: 0, y: QY, category: 'model', shape: 'hex', lane: 'query', step: 2 },
   { key: 'retriever', select: 'retriever', label: 'Retriever', sub: 'bi-encoder', x: 0, y: QY, category: 'pipe', shape: 'rect', toggle: 'retriever', lane: 'query', step: 3 },
-  { key: 'reranker', select: 'reranker', label: 'Reranker', sub: 'cross-encoder', x: 0, y: QY, category: 'pipe', shape: 'rect', toggle: 'reranker', lane: 'query', step: 4 },
+  { key: 'reranker', select: 'reranker', label: 'Reranker', sub: 'cross-encoder', x: 0, y: QY, category: 'model', shape: 'hex', toggle: 'reranker', lane: 'query', step: 4 },
   { key: 'prompt', select: 'prompt', label: 'Prompt', sub: 'assembly', x: 0, y: QY, category: 'pipe', shape: 'rect', lane: 'query', step: 5 },
   { key: 'llm', select: 'llm', label: 'LLM', x: 0, y: QY, category: 'llm', shape: 'circle', lane: 'query', step: 6 },
   { key: 'response', select: 'response', label: 'Response', x: 0, y: QY, category: 'io', shape: 'rect', lane: 'query', step: 7 },
@@ -107,6 +107,8 @@ export interface Layout {
   evalSepY: number | null
   /** Readouts moved sideways because a vertical edge leaves or enters the node from below. */
   summaryDx: Record<string, number>
+  /** Dotted link between the two Embedding tiles (one model, used in both lanes), with its label position. */
+  sameModel: { path: string; x: number; y: number } | null
   height: number
 }
 /** Extra first step in Step-by-Step mode: the question waits at the Message node until ▶ is pressed. */
@@ -232,6 +234,17 @@ export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = fal
   const showIndex = index.length > 0
   let height = showIndex ? HEIGHT_FULL : HEIGHT_QUERY
   const summaryDx: Record<string, number> = { retriever: 46, memory: 46 }
+
+  // Chunks and questions must be embedded by the same model, so the two Embedding tiles are tied together.
+  const eq = at('embed-query')
+  const ei = index.find((n) => n.key === 'embed-index')
+  let sameModel: Layout['sameModel'] = null
+  if (eq && ei) {
+    const y = QY + NODE_H / 2 + 28
+    sameModel = { path: rounded([[eq.x, QY + NODE_H / 2], [eq.x, y], [ei.x, y], [ei.x, IY - NODE_H / 2]], 10), x: ei.x, y: IY - NODE_H / 2 - 24 }
+    // Keep the query tile's readout clear of the link's horizontal run.
+    summaryDx['embed-query'] = eq.x < ei.x ? -50 : 50
+  }
   let evalSepY: number | null = null
   if (evaluation) {
     evalSepY = height + 10
@@ -239,7 +252,7 @@ export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = fal
   }
 
   const steps = [...new Set(edges.filter((e) => e.step >= 0).map((e) => e.step))].sort((a, b) => a - b)
-  return { nodes, edges, adders, steps, showIndex, evalSepY, summaryDx, height }
+  return { nodes, edges, adders, steps, showIndex, evalSepY, summaryDx, sameModel, height }
 }
 
 /**

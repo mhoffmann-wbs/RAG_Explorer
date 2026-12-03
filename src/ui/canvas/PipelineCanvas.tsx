@@ -22,7 +22,7 @@ interface Props {
 
 export function PipelineCanvas({ config, trace, step, selected, onSelect, onToggle, compact, evaluation = false }: Props) {
   const chunkCount = chunkCountFor(trace, config.chunking)
-  const { nodes, edges, adders, showIndex, evalSepY, summaryDx, height } = useMemo(() => buildLayout(config.enabled, evaluation), [config.enabled, evaluation])
+  const { nodes, edges, adders, showIndex, evalSepY, summaryDx, sameModel, height } = useMemo(() => buildLayout(config.enabled, evaluation), [config.enabled, evaluation])
   const ragas = useMemo(() => (evaluation && trace ? ragasForTrace(trace) : null), [evaluation, trace])
   const ran = trace !== null
   const summaryFor = (n: CanvasNode) => {
@@ -56,6 +56,16 @@ export function PipelineCanvas({ config, trace, step, selected, onSelect, onTogg
             Evaluation (Ragas) — run by developers over a test set, not for real users
           </text>
         </>
+      )}
+
+      {sameModel && (
+        <g className="same-model">
+          <path d={sameModel.path} />
+          <g transform={`translate(${sameModel.x},${sameModel.y})`}>
+            <rect x={-42} y={-10} width={84} height={20} rx={10} />
+            <text y={4}>same model</text>
+          </g>
+        </g>
       )}
 
       {edges.map((e) => {
