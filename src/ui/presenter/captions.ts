@@ -67,7 +67,7 @@ export function stepCaption(step: number, t: Trace): Caption {
         title: 'Evaluation: Q&A dataset',
         text: sample.groundTruth
           ? `Ragas collects one row: the question and its ground truth from the test set, plus the answer and the ${sample.contexts.length} context chunks from this run.`
-          : 'Ragas collects the question, the answer and the contexts. This free-text question has no ground truth, so only faithfulness can be graded.',
+          : 'Ragas collects the question, the answer and the contexts. This free-text question has no ground truth, so only Faithfulness can be graded.',
         focus: 'dataset',
       }
     }
@@ -76,7 +76,7 @@ export function stepCaption(step: number, t: Trace): Caption {
       return {
         title: 'Evaluation: judge LLM and embeddings',
         text: `A second LLM reads the row and answers small yes/no questions about claims and chunks. ${
-          c ? `An embedding model compares answer and ground truth in meaning (similarity ${fmt(c.similarity)}), for answer correctness only.` : 'Without a ground truth, the embedding model has nothing to compare.'
+          c ? `An embedding model compares answer and ground truth in meaning (similarity ${fmt(c.similarity)}), for AnswerCorrectness only.` : 'Without a ground truth, the embedding model has nothing to compare.'
         }`,
         focus: 'judge',
       }
@@ -85,7 +85,7 @@ export function stepCaption(step: number, t: Trace): Caption {
       const m = ragasForTrace(t).metrics
       return {
         title: 'Evaluation: metrics',
-        text: `Faithfulness ${fmt(m.faithfulness.score)}, answer correctness ${fmt(m.answerCorrectness.score)}, context precision ${fmt(m.contextPrecision.score)}, context recall ${fmt(m.contextRecall.score)}.`,
+        text: `Faithfulness ${fmt(m.faithfulness.score)}, ContextPrecision ${fmt(m.contextPrecision.score)}, ContextRecall ${fmt(m.contextRecall.score)}, AnswerCorrectness ${fmt(m.answerCorrectness.score)}.`,
         focus: 'faithfulness',
       }
     }
@@ -109,8 +109,8 @@ export function stepCaption(step: number, t: Trace): Caption {
 const fmt = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2))
 
 const WEAKEST: Record<(typeof METRIC_IDS)[number], string> = {
-  faithfulness: 'faithfulness (the answer says things the context does not)',
-  answerCorrectness: 'answer correctness (the answer does not match the ground truth)',
-  contextPrecision: 'context precision (useful chunks are not at the top)',
-  contextRecall: 'context recall (retrieval missed part of the answer)',
+  faithfulness: 'Faithfulness (the answer says things the context does not)',
+  answerCorrectness: 'AnswerCorrectness (the answer does not match the ground truth)',
+  contextPrecision: 'ContextPrecision (useful chunks are not at the top)',
+  contextRecall: 'ContextRecall (retrieval missed part of the answer)',
 }

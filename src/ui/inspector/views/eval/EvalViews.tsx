@@ -28,13 +28,13 @@ const COLUMNS: Column[] = ['question', 'answer', 'contexts', 'ground_truth']
 const METRIC_INFO: Record<MetricId, { label: string; reads: Column[]; asks: string; embeddings?: boolean }> = {
   faithfulness: { label: 'Faithfulness', reads: ['answer', 'contexts'], asks: 'Can each claim in the answer be inferred from the contexts?' },
   answerCorrectness: {
-    label: 'Answer correctness',
+    label: 'AnswerCorrectness',
     reads: ['answer', 'ground_truth'],
     asks: 'Which statements appear in both the answer and the ground truth, in only one of them?',
     embeddings: true,
   },
-  contextPrecision: { label: 'Context precision', reads: ['question', 'contexts', 'ground_truth'], asks: 'Was this chunk useful for arriving at the ground truth?' },
-  contextRecall: { label: 'Context recall', reads: ['contexts', 'ground_truth'], asks: 'Can this ground-truth statement be found in the contexts?' },
+  contextPrecision: { label: 'ContextPrecision', reads: ['question', 'contexts', 'ground_truth'], asks: 'Was this chunk useful for arriving at the ground truth?' },
+  contextRecall: { label: 'ContextRecall', reads: ['contexts', 'ground_truth'], asks: 'Can this ground-truth statement be found in the contexts?' },
 }
 
 const fmt = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2))
@@ -88,7 +88,7 @@ export function DatasetView({ trace, ask }: ViewProps) {
           {sample.question}
         </Cell>
         <Cell name="ground_truth" from="test set">
-          {sample.groundTruth ?? <span className="muted">None. Free-text questions have no reference answer, so only faithfulness can be graded.</span>}
+          {sample.groundTruth ?? <span className="muted">None. Free-text questions have no reference answer, so only Faithfulness can be graded.</span>}
         </Cell>
         <Cell name="answer" from="pipeline (Response)">
           {sample.answer}
@@ -189,12 +189,12 @@ export function JudgeView({ trace }: ViewProps) {
 
 export function JudgeEmbeddingView({ trace, ask }: ViewProps) {
   const ragas = useMemo(() => (trace ? ragasForTrace(trace) : null), [trace])
-  if (!ragas) return <EmptyState component="judge-embedding" ask={ask} text="Embeds the answer and the ground truth and compares them in meaning, for answer correctness." />
+  if (!ragas) return <EmptyState component="judge-embedding" ask={ask} text="Embeds the answer and the ground truth and compares them in meaning, for AnswerCorrectness." />
   const { answer, groundTruth } = ragas.sample
   if (!ragas.correctness || !groundTruth) {
     return (
       <div className="q-view">
-        <OffNote title="Nothing to compare">This free-text question has no ground truth, so the embedding model is not used and answer correctness has no score.</OffNote>
+        <OffNote title="Nothing to compare">This free-text question has no ground truth, so the embedding model is not used and AnswerCorrectness has no score.</OffNote>
       </div>
     )
   }
@@ -208,7 +208,7 @@ export function JudgeEmbeddingView({ trace, ask }: ViewProps) {
         <div>
           <p className="ev-formula">cosine(answer, ground_truth) = {sim.toFixed(2)}</p>
           <p className="q-note muted">
-            Reads <ColumnChips cols={['answer', 'ground_truth']} /> · counts {CORRECTNESS_WEIGHTS.semantic * 100} % of answer correctness
+            Reads <ColumnChips cols={['answer', 'ground_truth']} /> · counts {CORRECTNESS_WEIGHTS.semantic * 100} % of AnswerCorrectness
           </p>
         </div>
       </div>
@@ -331,7 +331,7 @@ function CorrectnessDetail({ ragas }: { ragas: RagasResult }) {
           </tr>
           <tr>
             <td>
-              <b>Answer correctness</b>
+              <b>AnswerCorrectness</b>
             </td>
             <td colSpan={2}>
               <Score value={ragas.metrics.answerCorrectness.score} />

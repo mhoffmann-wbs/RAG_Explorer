@@ -287,7 +287,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     analogy: 'An exam with a marking scheme. The same exam for every candidate makes the results comparable.',
     tryIt: [
       'Click a question in the Explore panel to send it through the pipeline and watch the evaluation lane grade it.',
-      'Switch to the "LLM only" setup and run the CEO question: the answer gets made up and answer correctness collapses.',
+      'Switch to the "LLM only" setup and run the CEO question: the answer gets made up and AnswerCorrectness collapses.',
     ],
   },
   dataset: {
@@ -300,7 +300,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     why: 'Collecting the contexts as well as the answer is what lets Ragas tell retrieval problems apart from generation problems.',
     tradeoffs: [
       'The row is a snapshot of one run. Change the pipeline and you must regenerate it.',
-      'Free-text questions have no ground truth, so only faithfulness can be computed for them.',
+      'Free-text questions have no ground truth, so only Faithfulness can be computed for them.',
     ],
     tryIt: [
       'Switch the Retriever off and look at the contexts column: it is empty, and every retrieval metric drops to 0.',
@@ -312,7 +312,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     tagline: 'A second LLM that grades the answers ("LLM-as-a-judge").',
     what: [
       'Ragas metrics are computed by asking an LLM small, focused questions: "List the claims in this answer", "Can this claim be inferred from the context?", "Was this chunk useful to arrive at the ground truth?". The yes/no verdicts are then turned into scores with simple formulas.',
-      'Answer correctness also uses an embedding model (the hexagon below the judge) to measure how similar the answer and the ground truth are in meaning.',
+      'AnswerCorrectness also uses an embedding model (the hexagon below the judge) to measure how similar the answer and the ground truth are in meaning.',
       'In this app the judge is simulated: it decides by checking whether a chunk contains the evidence for each fact. Open the metric nodes to read every verdict.',
     ],
     why: 'Comparing free text with the ground truth by exact string match would fail on every rephrasing. An LLM can judge meaning, so evaluation scales to hundreds of questions without humans grading each answer.',
@@ -329,20 +329,20 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     title: 'Judge embedding model',
     tagline: 'Turns the answer and the ground truth into vectors so their meaning can be compared.',
     what: [
-      'Ragas\' evaluate() takes two models: an LLM for the judge and an embedding model. The embedding model embeds the answer and the ground truth, and the cosine similarity of the two vectors is the "semantic similarity" part of answer correctness (25 % of the score).',
-      'It is used by answer correctness only (and by answer relevancy, which this app does not show). Faithfulness, context precision and context recall come from the judge LLM alone.',
+      'Ragas\' evaluate() takes two models: an LLM for the judge and an embedding model. The embedding model embeds the answer and the ground truth, and the cosine similarity of the two vectors is the "semantic similarity" part of AnswerCorrectness (25 % of the score).',
+      'It is used by AnswerCorrectness only (and by AnswerRelevancy, which this app does not show). Faithfulness, ContextPrecision and ContextRecall come from the judge LLM alone.',
       'It belongs to the evaluator, not to the pipeline. It is often the same model as the retrieval embedder, but it does not have to be: switching the pipeline\'s Embedding off does not change it. In this app it reuses the toy model so you can read its dimensions.',
     ],
     why: 'Counting matching statements is strict: a correct answer phrased differently can lose points. The similarity part gives some credit for being close in meaning, which smooths out the judge\'s yes/no verdicts.',
     tradeoffs: [
       'Similarity rewards answers that sound like the ground truth, even when a number or detail is wrong. That is why it only gets 25 % of the weight.',
-      'Similarity depends on the embedding model\'s vocabulary: a correct "I don\'t know" shares no topic words with anything, so it gets 0 similarity and caps answer correctness at 0.75.',
+      'Similarity depends on the embedding model\'s vocabulary: a correct "I don\'t know" shares no topic words with anything, so it gets 0 similarity and caps AnswerCorrectness at 0.75.',
       'Keep the evaluation embedding model fixed across experiments, or the scores are not comparable.',
     ],
     analogy: 'A second marker who only checks whether the answer is about the right thing, not whether every detail is right.',
     tryIt: [
       'Ask "And what about part-timers?" with Query rewrite off: no statement matches (F1 0), yet the answer is about leave, so similarity still gives 0.38.',
-      'Ask the CEO question: the answer is right (F1 1.00) but similarity is 0, so answer correctness stops at 0.75.',
+      'Ask the CEO question: the answer is right (F1 1.00) but similarity is 0, so AnswerCorrectness stops at 0.75.',
       'Compare two texts yourself in the Explore panel of the pipeline\'s Embedding node.',
     ],
   },
@@ -355,23 +355,23 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
     why: 'A low score means the LLM adds things that are not in your documents, which is exactly what RAG is supposed to prevent.',
     tradeoffs: [
-      'Faithful is not the same as correct. Check answer correctness alongside it.',
-      'An answer that says "I don\'t know" makes no claims, so faithfulness has nothing to check (no score).',
-      'Fix low faithfulness on the generation side: stricter system prompt, a model that follows instructions better.',
+      'Faithful is not the same as correct. Check AnswerCorrectness alongside it.',
+      'An answer that says "I don\'t know" makes no claims, so Faithfulness has nothing to check (no score).',
+      'Fix low Faithfulness on the generation side: stricter system prompt, a model that follows instructions better.',
     ],
     tryIt: [
       'Switch the Retriever off and ask "How many vacation days do I get?". Every claim is made up: 0.',
-      'Ask the sick-child question with HyDE off: faithfulness is 1.00 although the answer is wrong. The LLM faithfully repeated a remote-work chunk.',
+      'Ask the sick-child question with HyDE off: Faithfulness is 1.00 although the answer is wrong. The LLM faithfully repeated a remote-work chunk.',
     ],
   },
   'answer-correctness': {
-    title: 'Answer correctness',
+    title: 'AnswerCorrectness',
     tagline: 'How well does the answer match the ground truth?',
     what: [
       'The judge sorts statements into true positives (in both answer and ground truth), false positives (only in the answer) and false negatives (only in the ground truth), and computes an F1 score from them.',
       'This is blended with the semantic similarity of the answer and the ground truth embeddings: 75 % F1 + 25 % similarity (Ragas\' default weights).',
     ],
-    why: 'This is the end-to-end number users care about: did they get the right answer? When it drops, the retrieval metrics and faithfulness tell you where to look.',
+    why: 'This is the end-to-end number users care about: did they get the right answer? When it drops, the retrieval metrics and Faithfulness tell you where to look.',
     tradeoffs: [
       'Only as good as your ground truth. A vague or incomplete reference answer makes the score unreliable.',
       'The similarity part rewards answers that sound like the ground truth, even when a detail is wrong.',
@@ -382,10 +382,10 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
   },
   'context-precision': {
-    title: 'Context precision',
+    title: 'ContextPrecision',
     tagline: 'Are the useful chunks ranked at the top?',
     what: [
-      'For every retrieved chunk the judge decides whether it is useful for arriving at the ground truth. Precision@k is the share of useful chunks among the first k. Context precision averages precision@k over the ranks that hold a useful chunk.',
+      'For every retrieved chunk the judge decides whether it is useful for arriving at the ground truth. Precision@k is the share of useful chunks among the first k. ContextPrecision averages precision@k over the ranks that hold a useful chunk.',
       'So it is high when useful chunks come first and noise comes last, and low when the right chunk is buried below irrelevant ones.',
     ],
     why: 'It measures the signal-to-noise ratio of retrieval. Noise in the prompt costs tokens and distracts the LLM.',
@@ -400,10 +400,10 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
   },
   'context-recall': {
-    title: 'Context recall',
+    title: 'ContextRecall',
     tagline: 'Did retrieval find everything the answer needs?',
     what: [
-      'The judge splits the ground truth into statements and checks, for each one, whether it can be found in the retrieved contexts. Context recall = found statements ÷ all ground-truth statements.',
+      'The judge splits the ground truth into statements and checks, for each one, whether it can be found in the retrieved contexts. ContextRecall = found statements ÷ all ground-truth statements.',
       'It needs the ground truth, because only that says what should have been found.',
     ],
     why: 'If the facts never reach the prompt, no LLM can answer correctly. Low recall points at chunking, embeddings, the query or top-k, not at the LLM.',
@@ -423,7 +423,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
       'The scorecard collects the four scores for the current question, and runs the whole test set to show the average of each metric, like the summary CSV in the notebook. Questions where a metric cannot be computed are left out of its average.',
       'The chunking experiment re-runs the test set for several chunk sizes and overlaps (CHUNKING_STRATEGY_CONFIGS in the notebook) so you can pick the best one with data instead of guessing.',
     ],
-    why: 'Together the metrics locate problems. Low recall or precision means fix retrieval; low faithfulness means fix generation; low correctness with good retrieval means check the prompt or the LLM.',
+    why: 'Together the metrics locate problems. Low ContextRecall or ContextPrecision means fix retrieval; low Faithfulness means fix generation; low AnswerCorrectness with good retrieval means check the prompt or the LLM.',
     tradeoffs: [
       'Averages hide failures. Always read the per-question rows too.',
       'Real Ragas scores are noisy; a difference of a few hundredths is not meaningful with six questions.',

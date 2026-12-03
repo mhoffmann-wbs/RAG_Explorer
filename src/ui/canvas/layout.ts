@@ -59,9 +59,9 @@ export const NODES: CanvasNode[] = [
 /** Metric bars on the canvas, in drawing order, and the Ragas metric each one shows. */
 export const METRIC_NODES: { key: EvalNodeId; metric: MetricId; label: string }[] = [
   { key: 'faithfulness', metric: 'faithfulness', label: 'Faithfulness' },
-  { key: 'answer-correctness', metric: 'answerCorrectness', label: 'Answer correctness' },
-  { key: 'context-precision', metric: 'contextPrecision', label: 'Context precision' },
-  { key: 'context-recall', metric: 'contextRecall', label: 'Context recall' },
+  { key: 'context-precision', metric: 'contextPrecision', label: 'ContextPrecision' },
+  { key: 'context-recall', metric: 'contextRecall', label: 'ContextRecall' },
+  { key: 'answer-correctness', metric: 'answerCorrectness', label: 'AnswerCorrectness' },
 ]
 
 const EVAL_X = { testset: 90, dataset: 300, judge: 500, metrics: 720, scorecard: 960 }
@@ -244,7 +244,7 @@ export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = fal
 
 /**
  * The Ragas lane: test set → dataset row ← (contexts from the prompt, answer from the response)
- * → judge → one bar per metric → scorecard; below the judge, its embedding model feeds answer correctness only. Answer and contexts drop down the right-hand side,
+ * → judge → one bar per metric → scorecard; below the judge, its embedding model feeds AnswerCorrectness only. Answer and contexts drop down the right-hand side,
  * which the indexing lane leaves free, and run along a bus above the lane's nodes.
  * Returns the new canvas height.
  */
@@ -284,7 +284,7 @@ function evalLane(sepY: number, lane: CanvasNode[], nodes: CanvasNode[], edges: 
   summaryDx.response = -46
 
   edges.push({ from: 'dataset', to: 'judge', step: 10, path: straight(dataset, judge) })
-  // Answer and ground truth also go to the judge's embedding model, whose similarity only answer correctness uses.
+  // Answer and ground truth also go to the judge's embedding model, whose similarity only AnswerCorrectness uses.
   edges.push({ from: 'dataset', to: 'judge-embedding', step: 10, path: rounded([[dataset.x, y + NODE_H / 2], [dataset.x, embedY], [embedding.x - NODE_W / 2, embedY]]) })
   summaryDx.dataset = 46
   for (const m of placed.filter((n) => n.shape === 'bar')) {

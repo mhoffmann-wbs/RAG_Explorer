@@ -8,7 +8,7 @@ import type { Chunk, ChunkingConfig, PipelineConfig, Trace } from './types'
 
 export type MetricId = 'faithfulness' | 'answerCorrectness' | 'contextPrecision' | 'contextRecall'
 
-export const METRIC_IDS: MetricId[] = ['faithfulness', 'answerCorrectness', 'contextPrecision', 'contextRecall']
+export const METRIC_IDS: MetricId[] = ['faithfulness', 'contextPrecision', 'contextRecall', 'answerCorrectness']
 
 /** One yes/no decision of the judge LLM, with its reasoning. */
 export interface JudgeCheck {
