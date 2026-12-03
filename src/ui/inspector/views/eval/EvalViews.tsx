@@ -12,6 +12,8 @@ import {
   type MetricResult,
   type RagasResult,
 } from '../../../../sim/ragas'
+import { embed } from '../../../../sim/embedding'
+import { VectorBars } from '../../../viz/VectorBars'
 import type { ViewProps } from '..'
 import { scoreTone } from '../../../canvas/summary'
 import type { EvalNodeId } from '../../../state'
@@ -179,6 +181,51 @@ export function JudgeView({ trace }: ViewProps) {
         <p>
           <b>Rate limits.</b> Every metric is several LLM calls per question. Evaluating the whole dataset at once can hit the API's rate limit, so the notebook
           evaluates row by row with a short pause in between.
+        </p>
+      </Callout>
+    </div>
+  )
+}
+
+export function JudgeEmbeddingView({ trace, ask }: ViewProps) {
+  const ragas = useMemo(() => (trace ? ragasForTrace(trace) : null), [trace])
+  if (!ragas) return <EmptyState component="judge-embedding" ask={ask} text="Embeds the answer and the ground truth and compares them in meaning, for answer correctness." />
+  const { answer, groundTruth } = ragas.sample
+  if (!ragas.correctness || !groundTruth) {
+    return (
+      <div className="q-view">
+        <OffNote title="Nothing to compare">This free-text question has no ground truth, so the embedding model is not used and answer correctness has no score.</OffNote>
+      </div>
+    )
+  }
+  const a = embed(answer)
+  const g = embed(groundTruth)
+  const sim = ragas.correctness.similarity
+  return (
+    <div className="q-view">
+      <div className="ev-hero card">
+        <Score value={sim} />
+        <div>
+          <p className="ev-formula">cosine(answer, ground_truth) = {sim.toFixed(2)}</p>
+          <p className="q-note muted">
+            Reads <ColumnChips cols={['answer', 'ground_truth']} /> · counts {CORRECTNESS_WEIGHTS.semantic * 100} % of answer correctness
+          </p>
+        </div>
+      </div>
+      <div className="card ev-group">
+        <p className="section-title">answer</p>
+        <p className="q-note">{answer}</p>
+        <p className="section-title">ground_truth</p>
+        <p className="q-note">{groundTruth}</p>
+      </div>
+      <div>
+        <p className="section-title">Answer vector (bars) vs. ground-truth vector (outlines)</p>
+        <VectorBars vector={a} compare={g} compareLabel="ground truth" />
+      </div>
+      <Callout>
+        <p>
+          <b>Not the pipeline's embedder.</b> This model belongs to the evaluator. Here it reuses the toy model so you can read its dimensions, but switching the
+          pipeline's Embedding or Retriever off does not change it.
         </p>
       </Callout>
     </div>

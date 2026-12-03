@@ -71,6 +71,7 @@ export const EVAL_NODES: CanvasNode[] = [
   { key: 'testset', select: 'testset', label: 'Test set', sub: 'question + truth', x: EVAL_X.testset, y: 0, category: 'data', shape: 'stack', lane: 'eval' },
   { key: 'dataset', select: 'dataset', label: 'Q&A dataset', sub: '4 columns', x: EVAL_X.dataset, y: 0, category: 'data', shape: 'rect', lane: 'eval', step: 9 },
   { key: 'judge', select: 'judge', label: 'Judge', sub: 'LLM', x: EVAL_X.judge, y: 0, category: 'llm', shape: 'circle', lane: 'eval', step: 10 },
+  { key: 'judge-embedding', select: 'judge-embedding', label: 'Embedding', sub: 'judge model', x: EVAL_X.judge, y: 0, category: 'model', shape: 'hex', lane: 'eval', step: 10 },
   ...METRIC_NODES.map((m): CanvasNode => ({ key: m.key, select: m.key, label: m.label, x: EVAL_X.metrics, y: 0, category: 'llm', shape: 'bar', lane: 'eval', step: 11 })),
   { key: 'scorecard', select: 'scorecard', label: 'Scorecard', sub: 'scores', x: EVAL_X.scorecard, y: 0, category: 'io', shape: 'rect', lane: 'eval', step: 12 },
 ]
@@ -243,7 +244,7 @@ export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = fal
 
 /**
  * The Ragas lane: test set → dataset row ← (contexts from the prompt, answer from the response)
- * → judge → one bar per metric → scorecard. Answer and contexts drop down the right-hand side,
+ * → judge → one bar per metric → scorecard; below the judge, its embedding model feeds answer correctness only. Answer and contexts drop down the right-hand side,
  * which the indexing lane leaves free, and run along a bus above the lane's nodes.
  * Returns the new canvas height.
  */
@@ -252,15 +253,17 @@ function evalLane(sepY: number, lane: CanvasNode[], nodes: CanvasNode[], edges: 
   const busContexts = sepY + 36
   const busAnswer = sepY + 48
   const step = BAR_H + BAR_GAP
+  const embedY = y + 100
   const placed = EVAL_NODES.map((n) => {
     const m = METRIC_NODES.findIndex((x) => x.key === n.key)
-    return { ...n, y: m < 0 ? y : y + (m - (METRIC_NODES.length - 1) / 2) * step }
+    return { ...n, y: n.key === 'judge-embedding' ? embedY : m < 0 ? y : y + (m - (METRIC_NODES.length - 1) / 2) * step }
   })
   nodes.push(...placed)
   const at = (key: string) => placed.find((n) => n.key === key)!
   const testset = at('testset')
   const dataset = at('dataset')
   const judge = at('judge')
+  const embedding = at('judge-embedding')
   const scorecard = at('scorecard')
   const top = y - NODE_H / 2
   const bottom = QY + NODE_H / 2
@@ -281,9 +284,14 @@ function evalLane(sepY: number, lane: CanvasNode[], nodes: CanvasNode[], edges: 
   summaryDx.response = -46
 
   edges.push({ from: 'dataset', to: 'judge', step: 10, path: straight(dataset, judge) })
+  // Answer and ground truth also go to the judge's embedding model, whose similarity only answer correctness uses.
+  edges.push({ from: 'dataset', to: 'judge-embedding', step: 10, path: rounded([[dataset.x, y + NODE_H / 2], [dataset.x, embedY], [embedding.x - NODE_W / 2, embedY]]) })
+  summaryDx.dataset = 46
   for (const m of placed.filter((n) => n.shape === 'bar')) {
     edges.push({ from: 'judge', to: m.key, step: 11, path: curve(judge.x + 36, y, m.x - BAR_W / 2, m.y) })
     edges.push({ from: m.key, to: 'scorecard', step: 12, path: curve(m.x + BAR_W / 2, m.y, scorecard.x - NODE_W / 2, y) })
   }
-  return y + (METRIC_NODES.length / 2) * step + 24
+  const correctness = at('answer-correctness')
+  edges.push({ from: 'judge-embedding', to: 'answer-correctness', step: 11, path: curve(embedding.x + NODE_W / 2, embedY, correctness.x - BAR_W / 2, correctness.y) })
+  return embedY + NODE_H / 2 + 34
 }

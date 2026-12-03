@@ -71,6 +71,8 @@ export function evalSummary(key: string, ragas: RagasResult | null): string | nu
   switch (key) {
     case 'dataset':
       return ragas.sample.groundTruth ? '1 row' : 'no ground truth'
+    case 'judge-embedding':
+      return ragas.correctness ? `similarity ${ragas.correctness.similarity.toFixed(2)}` : null
     case 'scorecard': {
       const scores = METRIC_IDS.flatMap((id) => (ragas.metrics[id].score === null ? [] : [ragas.metrics[id].score!]))
       return scores.length ? `mean ${(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2)}` : null

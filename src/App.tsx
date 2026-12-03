@@ -17,6 +17,7 @@ const EVAL_NODES = new Set<NodeId>([
   'testset',
   'dataset',
   'judge',
+  'judge-embedding',
   'faithfulness',
   'answer-correctness',
   'context-precision',

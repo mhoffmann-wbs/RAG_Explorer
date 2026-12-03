@@ -312,7 +312,7 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     tagline: 'A second LLM that grades the answers ("LLM-as-a-judge").',
     what: [
       'Ragas metrics are computed by asking an LLM small, focused questions: "List the claims in this answer", "Can this claim be inferred from the context?", "Was this chunk useful to arrive at the ground truth?". The yes/no verdicts are then turned into scores with simple formulas.',
-      'Answer correctness also uses an embedding model to measure how similar the answer and the ground truth are in meaning.',
+      'Answer correctness also uses an embedding model (the hexagon below the judge) to measure how similar the answer and the ground truth are in meaning.',
       'In this app the judge is simulated: it decides by checking whether a chunk contains the evidence for each fact. Open the metric nodes to read every verdict.',
     ],
     why: 'Comparing free text with the ground truth by exact string match would fail on every rephrasing. An LLM can judge meaning, so evaluation scales to hundreds of questions without humans grading each answer.',
@@ -324,6 +324,27 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
     ],
     analogy: 'A teacher marking an exam against the marking scheme: careful, but not infallible.',
     tryIt: ['Open each metric node to see which of the four columns it reads and what the judge decided.'],
+  },
+  'judge-embedding': {
+    title: 'Judge embedding model',
+    tagline: 'Turns the answer and the ground truth into vectors so their meaning can be compared.',
+    what: [
+      'Ragas\' evaluate() takes two models: an LLM for the judge and an embedding model. The embedding model embeds the answer and the ground truth, and the cosine similarity of the two vectors is the "semantic similarity" part of answer correctness (25 % of the score).',
+      'It is used by answer correctness only (and by answer relevancy, which this app does not show). Faithfulness, context precision and context recall come from the judge LLM alone.',
+      'It belongs to the evaluator, not to the pipeline. It is often the same model as the retrieval embedder, but it does not have to be: switching the pipeline\'s Embedding off does not change it. In this app it reuses the toy model so you can read its dimensions.',
+    ],
+    why: 'Counting matching statements is strict: a correct answer phrased differently can lose points. The similarity part gives some credit for being close in meaning, which smooths out the judge\'s yes/no verdicts.',
+    tradeoffs: [
+      'Similarity rewards answers that sound like the ground truth, even when a number or detail is wrong. That is why it only gets 25 % of the weight.',
+      'Similarity depends on the embedding model\'s vocabulary: a correct "I don\'t know" shares no topic words with anything, so it gets 0 similarity and caps answer correctness at 0.75.',
+      'Keep the evaluation embedding model fixed across experiments, or the scores are not comparable.',
+    ],
+    analogy: 'A second marker who only checks whether the answer is about the right thing, not whether every detail is right.',
+    tryIt: [
+      'Ask "And what about part-timers?" with Query rewrite off: no statement matches (F1 0), yet the answer is about leave, so similarity still gives 0.38.',
+      'Ask the CEO question: the answer is right (F1 1.00) but similarity is 0, so answer correctness stops at 0.75.',
+      'Compare two texts yourself in the Explore panel of the pipeline\'s Embedding node.',
+    ],
   },
   faithfulness: {
     title: 'Faithfulness',

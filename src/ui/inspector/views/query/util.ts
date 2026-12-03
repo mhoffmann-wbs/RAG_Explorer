@@ -9,6 +9,7 @@ const FALLBACK: Partial<Record<string, string>> = {
   response: 'vacation',
   faithfulness: 'sick-child',
   'answer-correctness': 'first-day',
+  'judge-embedding': 'first-day',
   'context-precision': 'hotel-wifi',
   'context-recall': 'part-time',
 }

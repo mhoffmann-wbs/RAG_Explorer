@@ -25,6 +25,17 @@ describe('ragas metrics for single runs', () => {
     expect(grade('sick-child', withOn({ hyde: true })).answerCorrectness.score!).toBeGreaterThan(0.9)
   })
 
+  test('the judge embedding gives partial credit by topic, not by correctness', () => {
+    const correctness = (presetId: string) =>
+      ragasForTrace(runPipeline({ question: PRESETS.find((p) => p.id === presetId)!.question, history: [], config: DEFAULT_CONFIG })).correctness!
+    // Wrong but on topic: no matching statement, some similarity.
+    expect(correctness('part-time').f1).toBe(0)
+    expect(correctness('part-time').similarity).toBeGreaterThan(0.2)
+    // Right but with no topic words: full F1, no similarity, so correctness stops at 0.75.
+    expect(correctness('ceo').f1).toBe(1)
+    expect(correctness('ceo').similarity).toBe(0)
+  })
+
   test('the reranker raises context recall for the hotel Wi-Fi question', () => {
     expect(grade('hotel-wifi', DEFAULT_CONFIG).contextRecall.score).toBe(0)
     expect(grade('hotel-wifi', withOn({ reranker: true })).contextRecall.score).toBe(1)

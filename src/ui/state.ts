@@ -2,11 +2,12 @@ import { useCallback, useMemo, useReducer } from 'react'
 import { DEFAULT_CONFIG, historyFor, runPipeline } from '../sim/pipeline'
 import type { ChatTurn, ComponentId, PipelineConfig, Trace } from '../sim/types'
 
-/** The Ragas evaluation lane: test set, dataset row, judge, the four metrics and the scorecard. */
+/** The Ragas evaluation lane: test set, dataset row, judge LLM and embeddings, the four metrics and the scorecard. */
 export type EvalNodeId =
   | 'testset'
   | 'dataset'
   | 'judge'
+  | 'judge-embedding'
   | 'faithfulness'
   | 'answer-correctness'
   | 'context-precision'

@@ -71,8 +71,16 @@ export function stepCaption(step: number, t: Trace): Caption {
         focus: 'dataset',
       }
     }
-    case 10:
-      return { title: 'Evaluation: judge LLM', text: 'A second LLM reads the row and answers small yes/no questions about claims and chunks.', focus: 'judge' }
+    case 10: {
+      const c = ragasForTrace(t).correctness
+      return {
+        title: 'Evaluation: judge LLM and embeddings',
+        text: `A second LLM reads the row and answers small yes/no questions about claims and chunks. ${
+          c ? `An embedding model compares answer and ground truth in meaning (similarity ${fmt(c.similarity)}), for answer correctness only.` : 'Without a ground truth, the embedding model has nothing to compare.'
+        }`,
+        focus: 'judge',
+      }
+    }
     case 11: {
       const m = ragasForTrace(t).metrics
       return {
