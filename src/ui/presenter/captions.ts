@@ -2,6 +2,7 @@
 import { stage, verdictLabel } from '../canvas/summary'
 import { MESSAGE_STEP } from '../canvas/layout'
 import { getKnowledgeBase } from '../../sim/pipeline'
+import { METRIC_IDS, ragasForTrace } from '../../sim/ragas'
 import type { Trace } from '../../sim/types'
 import type { NodeId } from '../state'
 
@@ -56,9 +57,50 @@ export function stepCaption(step: number, t: Trace): Caption {
       return { title: 'LLM', text: 'The LLM reads the whole prompt and writes an answer, ideally only from the context.', focus: 'llm' }
     case 7:
       return { title: 'Response', text: `The answer goes back to the user: ${verdictLabel(t.answer.verdict)}.`, focus: 'response' }
-    default:
+    case 8:
       return on.memory
         ? { title: 'Memory', text: 'Question and answer are stored in memory, so a follow-up question can refer to them.', focus: 'memory' }
         : { title: 'Done', text: 'Memory is off, so this exchange is forgotten for the next question.', focus: 'memory' }
+    case 9: {
+      const { sample } = ragasForTrace(t)
+      return {
+        title: 'Evaluation: Q&A dataset',
+        text: sample.groundTruth
+          ? `Ragas collects one row: the question and its ground truth from the test set, plus the answer and the ${sample.contexts.length} context chunks from this run.`
+          : 'Ragas collects the question, the answer and the contexts. This free-text question has no ground truth, so only faithfulness can be graded.',
+        focus: 'dataset',
+      }
+    }
+    case 10:
+      return { title: 'Evaluation: judge LLM', text: 'A second LLM reads the row and answers small yes/no questions about claims and chunks.', focus: 'judge' }
+    case 11: {
+      const m = ragasForTrace(t).metrics
+      return {
+        title: 'Evaluation: metrics',
+        text: `Faithfulness ${fmt(m.faithfulness.score)}, answer correctness ${fmt(m.answerCorrectness.score)}, context precision ${fmt(m.contextPrecision.score)}, context recall ${fmt(m.contextRecall.score)}.`,
+        focus: 'faithfulness',
+      }
+    }
+    default: {
+      const m = ragasForTrace(t).metrics
+      const scores = METRIC_IDS.flatMap((id) => (m[id].score === null ? [] : [m[id].score!]))
+      const weakest = METRIC_IDS.filter((id) => m[id].score !== null).sort((a, b) => m[a].score! - m[b].score!)[0]
+      return {
+        title: 'Evaluation: scorecard',
+        text: scores.length
+          ? `Mean score ${fmt(scores.reduce((a, b) => a + b, 0) / scores.length)}. Weakest: ${WEAKEST[weakest]}. Run the whole test set in the Scorecard to compare setups.`
+          : 'Nothing could be graded for this question.',
+        focus: 'scorecard',
+      }
+    }
   }
+}
+
+const fmt = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2))
+
+const WEAKEST: Record<(typeof METRIC_IDS)[number], string> = {
+  faithfulness: 'faithfulness (the answer says things the context does not)',
+  answerCorrectness: 'answer correctness (the answer does not match the ground truth)',
+  contextPrecision: 'context precision (useful chunks are not at the top)',
+  contextRecall: 'context recall (retrieval missed part of the answer)',
 }

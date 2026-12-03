@@ -196,3 +196,30 @@
 .pipeline.compact .lane-label {
   display: none;
 }
+
+/* Ragas metric bars */
+.node.bar .shape {
+  stroke-width: 1.5;
+}
+.node.bar .meter {
+  pointer-events: none;
+  opacity: 0.35;
+  transition: width 0.4s ease;
+}
+.meter.good { fill: var(--ok); }
+.meter.mid { fill: var(--warn); }
+.meter.low { fill: var(--bad); }
+.bar-label {
+  font-size: 13px;
+  font-weight: 650;
+  fill: var(--text);
+  pointer-events: none;
+}
+.bar-score {
+  text-anchor: end;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text);
+  pointer-events: none;
+}

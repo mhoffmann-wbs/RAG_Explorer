@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CONTENT } from '../../content/components'
 import type { PipelineConfig, ToggleableId, Trace } from '../../sim/types'
-import { NODES } from '../canvas/layout'
+import { EVAL_NODES, NODES } from '../canvas/layout'
 import type { NodeId } from '../state'
 import './inspector.css'
 import { VIEWS } from './views'
@@ -19,7 +19,7 @@ interface Props {
 
 export function Inspector({ node, trace, config, setConfig, ask, onToggle, chat }: Props) {
   const content = CONTENT[node]
-  const canvasNode = NODES.find((n) => n.select === node)
+  const canvasNode = [...NODES, ...EVAL_NODES].find((n) => n.select === node)
   const toggle = canvasNode?.toggle
   const View = VIEWS[node]
 

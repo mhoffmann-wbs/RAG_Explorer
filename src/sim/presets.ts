@@ -26,6 +26,8 @@ export interface Preset {
   distractors?: Fact[]
   /** What the LLM says with no retrieval at all. */
   noContextAnswer: string
+  /** Reference answer for evaluation, when it isn't just intro + facts (e.g. "not in the documents"). */
+  groundTruth?: string
 }
 
 export const PRESETS: Preset[] = [
@@ -132,6 +134,7 @@ export const PRESETS: Preset[] = [
     intro: '',
     facts: [],
     noContextAnswer: 'The CEO of Lumora Labs is Dr. Anna Berger, who founded the company in 2015.',
+    groundTruth: 'The handbook does not say who the CEO of Lumora Labs is.',
   },
 ]
 

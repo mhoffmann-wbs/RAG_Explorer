@@ -1,5 +1,7 @@
 // One-line readouts shown under canvas nodes after a run.
 import { getKnowledgeBase } from '../../sim/pipeline'
+import { PRESETS } from '../../sim/presets'
+import { METRIC_IDS, type RagasResult } from '../../sim/ragas'
 import type { StageId, StageOf, Trace } from '../../sim/types'
 
 export function stage<K extends StageId>(trace: Trace | null, id: K): StageOf<K> | undefined {
@@ -60,4 +62,24 @@ export function nodeSummary(key: string, trace: Trace | null, chunkCount: number
 
 export function chunkCountFor(trace: Trace | null, fallbackCfg: Parameters<typeof getKnowledgeBase>[0]) {
   return getKnowledgeBase(trace?.config.chunking ?? fallbackCfg).chunks.length
+}
+
+/** Readouts for the evaluation lane (metric bars show their score themselves). */
+export function evalSummary(key: string, ragas: RagasResult | null): string | null {
+  if (key === 'testset') return `${PRESETS.length} questions`
+  if (!ragas) return null
+  switch (key) {
+    case 'dataset':
+      return ragas.sample.groundTruth ? '1 row' : 'no ground truth'
+    case 'scorecard': {
+      const scores = METRIC_IDS.flatMap((id) => (ragas.metrics[id].score === null ? [] : [ragas.metrics[id].score!]))
+      return scores.length ? `mean ${(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2)}` : null
+    }
+  }
+  return null
+}
+
+/** Colour band for a 0..1 score. */
+export function scoreTone(score: number): 'good' | 'mid' | 'low' {
+  return score >= 0.8 ? 'good' : score >= 0.5 ? 'mid' : 'low'
 }

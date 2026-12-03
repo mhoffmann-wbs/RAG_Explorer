@@ -2,7 +2,16 @@ import { PRESETS, type Preset } from '../../../../sim/presets'
 import type { ComponentId } from '../../../../sim/types'
 
 /** Preset used by the empty state: the one that showcases the component, else a sensible default. */
-const FALLBACK: Partial<Record<string, string>> = { memory: 'part-time', message: 'vacation', prompt: 'vacation', response: 'vacation' }
+const FALLBACK: Partial<Record<string, string>> = {
+  memory: 'part-time',
+  message: 'vacation',
+  prompt: 'vacation',
+  response: 'vacation',
+  faithfulness: 'sick-child',
+  'answer-correctness': 'first-day',
+  'context-precision': 'hotel-wifi',
+  'context-recall': 'part-time',
+}
 
 export function presetFor(component: string): Preset {
   return (

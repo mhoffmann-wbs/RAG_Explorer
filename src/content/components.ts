@@ -270,4 +270,147 @@ export const CONTENT: Record<NodeId, ComponentContent> = {
       'Turn on A/B compare mode in the top bar and set one side to a different config to see how the answers and retrieved chunks differ.',
     ],
   },
+  testset: {
+    title: 'Test set',
+    tagline: 'Questions with hand-written "ground truth" answers.',
+    what: [
+      'Before you can measure a RAG system you need an answer key: a list of realistic questions, each with the ideal answer a human expert would give (the ground truth). In Python this is often just a list of dicts with "question" and "ground_truth".',
+      'Here the test set is the six example questions. Each one targets a different weak spot (follow-ups, unusual wording, ranking, chunk boundaries), and one is deliberately out of domain: the handbook does not say who the CEO is, so the correct answer is "I don\'t know".',
+      'Each test question is sent through the pipeline exactly like a user message (the dashed arrow to Message). The answer and the retrieved chunks are collected for grading.',
+    ],
+    why: 'A few trial chats tell you how the bot feels, not how good it is. A fixed test set lets you compare setups fairly and spot regressions when you change chunking, models or prompts.',
+    tradeoffs: [
+      'Writing good ground truths takes domain knowledge and time, but it is the part that makes the scores mean something.',
+      'Too few questions and one lucky answer moves the average a lot; too many and every run costs real API money.',
+      'Include questions the documents cannot answer. They test whether the bot admits ignorance instead of hallucinating.',
+    ],
+    analogy: 'An exam with a marking scheme. The same exam for every candidate makes the results comparable.',
+    tryIt: [
+      'Click a question in the Explore panel to send it through the pipeline and watch the evaluation lane grade it.',
+      'Switch to the "LLM only" setup and run the CEO question: the answer gets made up and answer correctness collapses.',
+    ],
+  },
+  dataset: {
+    title: 'Q&A dataset',
+    tagline: 'One row per question: question, answer, contexts, ground truth.',
+    what: [
+      'Ragas grades rows with four columns. The question and ground truth come from the test set. The answer and contexts come from running the question through your pipeline: the answer is the LLM\'s response, the contexts are the text of the chunks that reached the prompt (source_nodes in LlamaIndex).',
+      'In the notebook this is built by generate_qa_dataset() and turned into a Hugging Face Dataset with Dataset.from_dict().',
+    ],
+    why: 'Collecting the contexts as well as the answer is what lets Ragas tell retrieval problems apart from generation problems.',
+    tradeoffs: [
+      'The row is a snapshot of one run. Change the pipeline and you must regenerate it.',
+      'Free-text questions have no ground truth, so only faithfulness can be computed for them.',
+    ],
+    tryIt: [
+      'Switch the Retriever off and look at the contexts column: it is empty, and every retrieval metric drops to 0.',
+      'Ask a question of your own and see the ground truth column stay empty.',
+    ],
+  },
+  judge: {
+    title: 'Judge LLM',
+    tagline: 'A second LLM that grades the answers ("LLM-as-a-judge").',
+    what: [
+      'Ragas metrics are computed by asking an LLM small, focused questions: "List the claims in this answer", "Can this claim be inferred from the context?", "Was this chunk useful to arrive at the ground truth?". The yes/no verdicts are then turned into scores with simple formulas.',
+      'Answer correctness also uses an embedding model to measure how similar the answer and the ground truth are in meaning.',
+      'In this app the judge is simulated: it decides by checking whether a chunk contains the evidence for each fact. Open the metric nodes to read every verdict.',
+    ],
+    why: 'Comparing free text with the ground truth by exact string match would fail on every rephrasing. An LLM can judge meaning, so evaluation scales to hundreds of questions without humans grading each answer.',
+    tradeoffs: [
+      'The judge can be wrong too. Spot-check its verdicts, especially when scores look surprising.',
+      'A model grading its own answers tends to miss its own blind spots and score itself higher. Prefer a different, stronger model as the judge.',
+      'Every metric is several LLM calls per question, so evaluation costs money and can hit API rate limits. Evaluating row by row with a pause helps.',
+      'Scores vary a little between runs because the judge is an LLM. Compare averages over several questions, not single numbers.',
+    ],
+    analogy: 'A teacher marking an exam against the marking scheme: careful, but not infallible.',
+    tryIt: ['Open each metric node to see which of the four columns it reads and what the judge decided.'],
+  },
+  faithfulness: {
+    title: 'Faithfulness',
+    tagline: 'Is every claim in the answer backed by the retrieved context?',
+    what: [
+      'The judge splits the answer into individual claims and checks each one against the contexts. Faithfulness = supported claims ÷ all claims.',
+      'It reads only the answer and the contexts, not the ground truth. It measures hallucination, not correctness: an answer can be perfectly faithful to a wrong chunk.',
+    ],
+    why: 'A low score means the LLM adds things that are not in your documents, which is exactly what RAG is supposed to prevent.',
+    tradeoffs: [
+      'Faithful is not the same as correct. Check answer correctness alongside it.',
+      'An answer that says "I don\'t know" makes no claims, so faithfulness has nothing to check (no score).',
+      'Fix low faithfulness on the generation side: stricter system prompt, a model that follows instructions better.',
+    ],
+    tryIt: [
+      'Switch the Retriever off and ask "How many vacation days do I get?". Every claim is made up: 0.',
+      'Ask the sick-child question with HyDE off: faithfulness is 1.00 although the answer is wrong. The LLM faithfully repeated a remote-work chunk.',
+    ],
+  },
+  'answer-correctness': {
+    title: 'Answer correctness',
+    tagline: 'How well does the answer match the ground truth?',
+    what: [
+      'The judge sorts statements into true positives (in both answer and ground truth), false positives (only in the answer) and false negatives (only in the ground truth), and computes an F1 score from them.',
+      'This is blended with the semantic similarity of the answer and the ground truth embeddings: 75 % F1 + 25 % similarity (Ragas\' default weights).',
+    ],
+    why: 'This is the end-to-end number users care about: did they get the right answer? When it drops, the retrieval metrics and faithfulness tell you where to look.',
+    tradeoffs: [
+      'Only as good as your ground truth. A vague or incomplete reference answer makes the score unreliable.',
+      'The similarity part rewards answers that sound like the ground truth, even when a detail is wrong.',
+    ],
+    tryIt: [
+      'Ask "What do I need to bring on my first day?" with tiny fixed-size chunks: missing list items become false negatives.',
+      'Ask the CEO question: "I don\'t know" matches the ground truth and scores well.',
+    ],
+  },
+  'context-precision': {
+    title: 'Context precision',
+    tagline: 'Are the useful chunks ranked at the top?',
+    what: [
+      'For every retrieved chunk the judge decides whether it is useful for arriving at the ground truth. Precision@k is the share of useful chunks among the first k. Context precision averages precision@k over the ranks that hold a useful chunk.',
+      'So it is high when useful chunks come first and noise comes last, and low when the right chunk is buried below irrelevant ones.',
+    ],
+    why: 'It measures the signal-to-noise ratio of retrieval. Noise in the prompt costs tokens and distracts the LLM.',
+    tradeoffs: [
+      'It judges whole chunks: a huge chunk with one relevant sentence still counts as fully useful. Look at the context size too.',
+      'Raising top-k usually lowers precision while raising recall.',
+      'Rerankers exist to improve exactly this number.',
+    ],
+    tryIt: [
+      'Pick the "Naive, top-8" setup and ask the part-timer question: the right chunk is there, but behind noise.',
+      'Add the Reranker and ask "Is it safe to use the hotel Wi-Fi for work?": the security chunk moves to the top.',
+    ],
+  },
+  'context-recall': {
+    title: 'Context recall',
+    tagline: 'Did retrieval find everything the answer needs?',
+    what: [
+      'The judge splits the ground truth into statements and checks, for each one, whether it can be found in the retrieved contexts. Context recall = found statements ÷ all ground-truth statements.',
+      'It needs the ground truth, because only that says what should have been found.',
+    ],
+    why: 'If the facts never reach the prompt, no LLM can answer correctly. Low recall points at chunking, embeddings, the query or top-k, not at the LLM.',
+    tradeoffs: [
+      'A big top-k or whole documents raise recall cheaply, but cost context and precision.',
+      'Chunk boundaries matter: an answer split across chunks may only be half recalled.',
+    ],
+    tryIt: [
+      'Ask "And what about part-timers?" with and without Query rewrite.',
+      'Run the chunking experiment in the Scorecard and compare recall for 120-character and 500-character chunks.',
+    ],
+  },
+  scorecard: {
+    title: 'Scorecard',
+    tagline: 'All four metrics, per question and averaged over the test set.',
+    what: [
+      'The scorecard collects the four scores for the current question, and runs the whole test set to show the average of each metric, like the summary CSV in the notebook. Questions where a metric cannot be computed are left out of its average.',
+      'The chunking experiment re-runs the test set for several chunk sizes and overlaps (CHUNKING_STRATEGY_CONFIGS in the notebook) so you can pick the best one with data instead of guessing.',
+    ],
+    why: 'Together the metrics locate problems. Low recall or precision means fix retrieval; low faithfulness means fix generation; low correctness with good retrieval means check the prompt or the LLM.',
+    tradeoffs: [
+      'Averages hide failures. Always read the per-question rows too.',
+      'Real Ragas scores are noisy; a difference of a few hundredths is not meaningful with six questions.',
+      'Cost matters too: compare context size alongside the scores.',
+    ],
+    tryIt: [
+      'Switch setups in the toolbar and watch the test-set averages change.',
+      'Apply the chunking configuration with the best recall to the pipeline.',
+    ],
+  },
 }

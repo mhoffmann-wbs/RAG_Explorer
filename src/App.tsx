@@ -7,11 +7,22 @@ import { ComponentToggles } from './ui/canvas/ComponentToggles'
 import { buildLayout, MESSAGE_STEP } from './ui/canvas/layout'
 import { stepCaption } from './ui/presenter/captions'
 import { PresenterBar } from './ui/presenter/PresenterBar'
-import { useAppState, type NodeId } from './ui/state'
+import { useAppState, type EvalNodeId, type NodeId } from './ui/state'
 import { Scoreboard } from './ui/setups/Scoreboard'
 import { SetupPicker } from './ui/setups/SetupPicker'
 import { usePlayback } from './ui/usePlayback'
 import './App.css'
+
+const EVAL_NODES = new Set<NodeId>([
+  'testset',
+  'dataset',
+  'judge',
+  'faithfulness',
+  'answer-correctness',
+  'context-precision',
+  'context-recall',
+  'scorecard',
+] satisfies EvalNodeId[])
 
 const LEGEND = [
   ['io', 'What the user sees'],
@@ -25,7 +36,8 @@ export default function App() {
   const { state, select, ask, clearChat, setConfig, setCompare, toggle } = useAppState()
   const [presenting, setPresenting] = useState(false)
   const [scoreboard, setScoreboard] = useState(false)
-  const { steps: layoutSteps } = useMemo(() => buildLayout(state.config.enabled), [state.config.enabled])
+  const [evaluation, setEvaluation] = useState(false)
+  const { steps: layoutSteps } = useMemo(() => buildLayout(state.config.enabled, evaluation), [state.config.enabled, evaluation])
   // Step-by-Step starts at the Message node, so sending a question doesn't jump ahead on its own.
   const steps = useMemo(() => (presenting ? [MESSAGE_STEP, ...layoutSteps] : layoutSteps), [presenting, layoutSteps])
   const playback = usePlayback(state.trace, presenting, steps)
@@ -54,6 +66,14 @@ export default function App() {
     select(node)
     setScoreboard(false)
     if (state.compare) setCompare(false)
+  }
+
+  // The evaluation lane opens on the test set; closing it leaves no evaluation node selected.
+  const toggleEvaluation = () => {
+    const on = !evaluation
+    setEvaluation(on)
+    if (on) openNode('testset')
+    else if (EVAL_NODES.has(state.selected)) select('message')
   }
 
   return (
@@ -95,6 +115,14 @@ export default function App() {
           >
             A/B compare
           </button>
+          <button
+            className={'btn' + (evaluation ? ' active' : '')}
+            onClick={toggleEvaluation}
+            aria-pressed={evaluation}
+            title="Show how Ragas grades the pipeline's answers"
+          >
+            Evaluation
+          </button>
           <button className={'btn' + (presenting ? ' active' : '')} onClick={() => setPresenting((p) => !p)} aria-pressed={presenting}>
             Step-by-Step
           </button>
@@ -118,6 +146,7 @@ export default function App() {
           selected={state.selected}
           onSelect={openNode}
           onToggle={(id) => toggle(id)}
+          evaluation={evaluation}
         />
         {presenting && (
           <PresenterBar

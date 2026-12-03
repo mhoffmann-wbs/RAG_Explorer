@@ -50,3 +50,7 @@ Write each preset question so it showcases one component, i.e. it gives a visibl
 When you change the corpus, the lexicons or the scripted outputs, check that each preset still demonstrates its effect, and add a Vitest case asserting the on/off difference.
 
 The same goes for the named setups in `src/sim/setups.ts`: `src/sim/evaluate.test.ts` asserts the scoreboard's story (LLM only < naive < rewrite+rerank < advanced; brute-force setups score well here but cost far more context and have lower precision). Keep it passing when tuning anything.
+
+### Evaluation lane (Ragas)
+
+The **Evaluation** toggle in the top bar adds a third canvas lane (`evalLane()` in `layout.ts`): test set → Q&A dataset (question, answer, contexts, ground truth) → judge LLM → four metric bars (faithfulness, answer correctness, context precision, context recall) → scorecard. It mirrors the student notebooks `4_evaluation.ipynb` / `5_chunking_strategy.ipynb`. The judge is simulated in `src/sim/ragas.ts` with Ragas' real formulas; its verdicts come from the presets' `evidence` strings. Ground truths are derived from each preset's facts (or `groundTruth` for out-of-domain questions). `src/sim/ragas.test.ts` asserts each preset's metric effect (e.g. sick-child without HyDE is faithful but incorrect) and the chunking-experiment story; keep it passing too.

@@ -2,8 +2,19 @@ import { useCallback, useMemo, useReducer } from 'react'
 import { DEFAULT_CONFIG, historyFor, runPipeline } from '../sim/pipeline'
 import type { ChatTurn, ComponentId, PipelineConfig, Trace } from '../sim/types'
 
-/** Everything on the canvas that can be selected: pipeline components plus the data/IO nodes. */
-export type NodeId = ComponentId | 'docs' | 'index' | 'message' | 'response'
+/** The Ragas evaluation lane: test set, dataset row, judge, the four metrics and the scorecard. */
+export type EvalNodeId =
+  | 'testset'
+  | 'dataset'
+  | 'judge'
+  | 'faithfulness'
+  | 'answer-correctness'
+  | 'context-precision'
+  | 'context-recall'
+  | 'scorecard'
+
+/** Everything on the canvas that can be selected: pipeline components, the data/IO nodes and the evaluation lane. */
+export type NodeId = ComponentId | 'docs' | 'index' | 'message' | 'response' | EvalNodeId
 
 export interface AppState {
   config: PipelineConfig

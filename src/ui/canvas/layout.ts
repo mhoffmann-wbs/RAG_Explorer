@@ -1,8 +1,9 @@
+import type { MetricId } from '../../sim/ragas'
 import type { PipelineConfig, ToggleableId } from '../../sim/types'
-import type { NodeId } from '../state'
+import type { EvalNodeId, NodeId } from '../state'
 
 export type Category = 'io' | 'llm' | 'pipe' | 'model' | 'data'
-export type Shape = 'rect' | 'hex' | 'cylinder' | 'stack' | 'circle'
+export type Shape = 'rect' | 'hex' | 'cylinder' | 'stack' | 'circle' | 'bar'
 
 export interface CanvasNode {
   key: string // unique on the canvas
@@ -14,8 +15,8 @@ export interface CanvasNode {
   category: Category
   shape: Shape
   toggle?: ToggleableId
-  lane: 'index' | 'query'
-  /** Playback step at which data arrives at this node (query lane only). */
+  lane: 'index' | 'query' | 'eval'
+  /** Playback step at which data arrives at this node (query and eval lanes). */
   step?: number
 }
 
@@ -31,6 +32,10 @@ const HEIGHT_QUERY = 252
 const HEIGHT_FULL = 402
 const LANE_X0 = 90
 const LANE_X1 = 1212
+/** Metric nodes are drawn as score bars. */
+export const BAR_W = 190
+export const BAR_H = 28
+const BAR_GAP = 6
 
 /** All nodes in lane order; positions are placeholders until buildLayout() places the visible ones. */
 export const NODES: CanvasNode[] = [
@@ -49,6 +54,25 @@ export const NODES: CanvasNode[] = [
   { key: 'llm', select: 'llm', label: 'LLM', x: 0, y: QY, category: 'llm', shape: 'circle', lane: 'query', step: 6 },
   { key: 'response', select: 'response', label: 'Response', x: 0, y: QY, category: 'io', shape: 'rect', lane: 'query', step: 7 },
   { key: 'memory', select: 'memory', label: 'Memory', sub: 'chat history', x: 0, y: MEMORY_Y, category: 'pipe', shape: 'rect', toggle: 'memory', lane: 'query', step: 8 },
+]
+
+/** Metric bars on the canvas, in drawing order, and the Ragas metric each one shows. */
+export const METRIC_NODES: { key: EvalNodeId; metric: MetricId; label: string }[] = [
+  { key: 'faithfulness', metric: 'faithfulness', label: 'Faithfulness' },
+  { key: 'answer-correctness', metric: 'answerCorrectness', label: 'Answer correctness' },
+  { key: 'context-precision', metric: 'contextPrecision', label: 'Context precision' },
+  { key: 'context-recall', metric: 'contextRecall', label: 'Context recall' },
+]
+
+const EVAL_X = { testset: 90, dataset: 300, judge: 500, metrics: 720, scorecard: 960 }
+
+/** The evaluation lane; y is filled in by buildLayout (it sits below whichever lanes are drawn). */
+export const EVAL_NODES: CanvasNode[] = [
+  { key: 'testset', select: 'testset', label: 'Test set', sub: 'question + truth', x: EVAL_X.testset, y: 0, category: 'data', shape: 'stack', lane: 'eval' },
+  { key: 'dataset', select: 'dataset', label: 'Q&A dataset', sub: '4 columns', x: EVAL_X.dataset, y: 0, category: 'data', shape: 'rect', lane: 'eval', step: 9 },
+  { key: 'judge', select: 'judge', label: 'Judge', sub: 'LLM', x: EVAL_X.judge, y: 0, category: 'llm', shape: 'circle', lane: 'eval', step: 10 },
+  ...METRIC_NODES.map((m): CanvasNode => ({ key: m.key, select: m.key, label: m.label, x: EVAL_X.metrics, y: 0, category: 'llm', shape: 'bar', lane: 'eval', step: 11 })),
+  { key: 'scorecard', select: 'scorecard', label: 'Scorecard', sub: 'scores', x: EVAL_X.scorecard, y: 0, category: 'io', shape: 'rect', lane: 'eval', step: 12 },
 ]
 
 export interface CanvasEdge {
@@ -78,10 +102,12 @@ export interface Layout {
   steps: number[]
   /** The indexing lane is drawn (it is only needed when the retriever is on). */
   showIndex: boolean
+  /** y of the separator above the evaluation lane, or null when it is not drawn. */
+  evalSepY: number | null
+  /** Readouts moved sideways because a vertical edge leaves or enters the node from below. */
+  summaryDx: Record<string, number>
   height: number
 }
-
-export const LAST_STEP = 8
 /** Extra first step in Step-by-Step mode: the question waits at the Message node until ▶ is pressed. */
 export const MESSAGE_STEP = -1
 
@@ -93,11 +119,30 @@ export function isVisible(key: string, enabled: PipelineConfig['enabled']): bool
   return !node.toggle || enabled[node.toggle]
 }
 
-const halfW = (n: CanvasNode) => (n.shape === 'circle' ? 36 : NODE_W / 2)
+const halfW = (n: CanvasNode) => (n.shape === 'circle' ? 36 : n.shape === 'bar' ? BAR_W / 2 : NODE_W / 2)
 const straight = (a: CanvasNode, b: CanvasNode) => `M${a.x + halfW(a)},${a.y} L${b.x - halfW(b)},${b.y}`
+const curve = (ax: number, ay: number, bx: number, by: number) => `M${ax},${ay} C${ax + 40},${ay} ${bx - 40},${by} ${bx},${by}`
 
-/** Place only the enabled components: the query lane is spread evenly, edges skip hidden nodes. */
-export function buildLayout(enabled: PipelineConfig['enabled']): Layout {
+/** A polyline with rounded corners (axis-aligned segments only). */
+function rounded(pts: [number, number][], r = 14): string {
+  let d = `M${pts[0][0]},${pts[0][1]}`
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i - 1]
+    const [x, y] = pts[i]
+    const [nx, ny] = pts[i + 1]
+    const a = Math.min(r, Math.hypot(x - px, y - py) / 2)
+    const b = Math.min(r, Math.hypot(nx - x, ny - y) / 2)
+    d += ` L${x - Math.sign(x - px) * a},${y - Math.sign(y - py) * a} Q${x},${y} ${x + Math.sign(nx - x) * b},${y + Math.sign(ny - y) * b}`
+  }
+  const [lx, ly] = pts[pts.length - 1]
+  return `${d} L${lx},${ly}`
+}
+
+/**
+ * Place only the enabled components: the query lane is spread evenly, edges skip hidden nodes.
+ * With `evaluation`, a Ragas lane is added at the bottom that grades the run.
+ */
+export function buildLayout(enabled: PipelineConfig['enabled'], evaluation = false): Layout {
   const index = NODES.filter((n) => n.lane === 'index' && isVisible(n.key, enabled)).map((n) => ({ ...n, y: IY }))
   const lane = NODES.filter((n) => n.lane === 'query' && n.key !== 'memory' && isVisible(n.key, enabled))
   const gap = (LANE_X1 - LANE_X0) / (lane.length - 1)
@@ -183,7 +228,62 @@ export function buildLayout(enabled: PipelineConfig['enabled']): Layout {
     adders.push({ toggle: 'memory', label: 'Memory', x: prompt.x, y: MEMORY_Y, ghost: `M${prompt.x},${MEMORY_Y + 12} L${prompt.x},${QY - NODE_H / 2}` })
   }
 
-  const steps = [...new Set(edges.filter((e) => e.step >= 0).map((e) => e.step))].sort((a, b) => a - b)
   const showIndex = index.length > 0
-  return { nodes, edges, adders, steps, showIndex, height: showIndex ? HEIGHT_FULL : HEIGHT_QUERY }
+  let height = showIndex ? HEIGHT_FULL : HEIGHT_QUERY
+  const summaryDx: Record<string, number> = { retriever: 46, memory: 46 }
+  let evalSepY: number | null = null
+  if (evaluation) {
+    evalSepY = height + 10
+    height = evalLane(evalSepY, placed, nodes, edges, summaryDx)
+  }
+
+  const steps = [...new Set(edges.filter((e) => e.step >= 0).map((e) => e.step))].sort((a, b) => a - b)
+  return { nodes, edges, adders, steps, showIndex, evalSepY, summaryDx, height }
+}
+
+/**
+ * The Ragas lane: test set → dataset row ← (contexts from the prompt, answer from the response)
+ * → judge → one bar per metric → scorecard. Answer and contexts drop down the right-hand side,
+ * which the indexing lane leaves free, and run along a bus above the lane's nodes.
+ * Returns the new canvas height.
+ */
+function evalLane(sepY: number, lane: CanvasNode[], nodes: CanvasNode[], edges: CanvasEdge[], summaryDx: Record<string, number>): number {
+  const y = sepY + 125
+  const busContexts = sepY + 36
+  const busAnswer = sepY + 48
+  const step = BAR_H + BAR_GAP
+  const placed = EVAL_NODES.map((n) => {
+    const m = METRIC_NODES.findIndex((x) => x.key === n.key)
+    return { ...n, y: m < 0 ? y : y + (m - (METRIC_NODES.length - 1) / 2) * step }
+  })
+  nodes.push(...placed)
+  const at = (key: string) => placed.find((n) => n.key === key)!
+  const testset = at('testset')
+  const dataset = at('dataset')
+  const judge = at('judge')
+  const scorecard = at('scorecard')
+  const top = y - NODE_H / 2
+  const bottom = QY + NODE_H / 2
+
+  // The test question is what gets sent into the pipeline (drawn along the left margin, past the indexing lane).
+  const message = lane.find((n) => n.key === 'message')!
+  const left = testset.x - NODE_W / 2
+  edges.push({ from: 'testset', to: 'message', step: -1, dashed: true, path: rounded([[left, y], [14, y], [14, QY], [message.x - NODE_W / 2, QY]]) })
+  edges.push({ from: 'testset', to: 'dataset', step: 9, path: straight(testset, dataset) })
+
+  const prompt = lane.find((n) => n.key === 'prompt')!
+  if (lane.some((n) => n.key === 'retriever')) {
+    edges.push({ from: 'prompt', to: 'dataset', step: 9, path: rounded([[prompt.x, bottom], [prompt.x, busContexts], [dataset.x - 24, busContexts], [dataset.x - 24, top]]) })
+  }
+  const response = lane.find((n) => n.key === 'response')!
+  edges.push({ from: 'response', to: 'dataset', step: 9, path: rounded([[response.x, bottom], [response.x, busAnswer], [dataset.x + 24, busAnswer], [dataset.x + 24, top]]) })
+  summaryDx.prompt = 46
+  summaryDx.response = -46
+
+  edges.push({ from: 'dataset', to: 'judge', step: 10, path: straight(dataset, judge) })
+  for (const m of placed.filter((n) => n.shape === 'bar')) {
+    edges.push({ from: 'judge', to: m.key, step: 11, path: curve(judge.x + 36, y, m.x - BAR_W / 2, m.y) })
+    edges.push({ from: m.key, to: 'scorecard', step: 12, path: curve(m.x + BAR_W / 2, m.y, scorecard.x - NODE_W / 2, y) })
+  }
+  return y + (METRIC_NODES.length / 2) * step + 24
 }
